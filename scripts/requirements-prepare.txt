@@ -1,0 +1,5 @@
+# Offline build step only (scripts/prepare_outputs.py). NOT needed to run the website.
+# Versions are those the script was run and verified with (Python 3.12.3).
+numpy==2.5.5
+pandas==3.1.2
+pyarrow==26.0.1

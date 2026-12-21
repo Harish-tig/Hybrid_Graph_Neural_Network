@@ -1,0 +1,33 @@
+{# Hamburger drawer. Every item is an independent page (Flask route), not an anchor. #}
+<div class="drawer-overlay" data-menu-close></div>
+<aside class="drawer" id="site-drawer" aria-label="Site menu" aria-hidden="true" tabindex="-1">
+  <div class="drawer__head">
+    <span class="drawer__title">Navigate the research</span>
+    <button class="drawer__close" type="button" data-menu-close aria-label="Close menu">×</button>
+  </div>
+  <div class="drawer__body">
+    {% macro menu_list(items, label) %}
+      <p class="drawer__group-label">{{ label }}</p>
+      <ul class="drawer__list">
+        {% for item in items %}
+          {% set active = current_endpoint == item.endpoint %}
+          <li>
+            <a class="drawer__item{% if active %} is-active{% endif %}" href="{{ url_for(item.endpoint) }}"{% if active %} aria-current="page"{% endif %}>
+              <span class="drawer__num">{{ item.num }}</span>
+              <span>
+                <span class="drawer__label">{{ item.label }}</span>
+                <span class="drawer__desc">{{ item.desc }}</span>
+              </span>
+              <span class="drawer__arrow" aria-hidden="true">→</span>
+            </a>
+          </li>
+        {% endfor %}
+      </ul>
+    {% endmacro %}
+    {{ menu_list(nav_menu, 'Research pages') }}
+    {{ menu_list(nav_deep, 'Deep dives & conclusion') }}
+    <div class="drawer__foot">
+      {{ labels.site.integrity_note }}
+    </div>
+  </div>
+</aside>

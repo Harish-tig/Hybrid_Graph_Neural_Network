@@ -1,0 +1,31 @@
+<footer class="footer" role="contentinfo">
+  <div class="container">
+    <div class="footer__grid">
+      <div>
+        <a class="brand" href="{{ url_for('intro') }}">
+          <img class="brand__mark" src="{{ url_for('static', filename='images/branding/logo.svg') }}" alt="" width="34" height="34">
+          <span class="brand__text"><span class="brand__name">{{ labels.site.title }}</span></span>
+        </a>
+        <p class="mt-4" style="max-width:52ch">{{ labels.site.footer_summary }}</p>
+        <span class="chip chip--amber"><span class="chip__dot"></span>{{ labels.site.decision_support }}</span>
+      </div>
+      <div>
+        <h4>Research</h4>
+        <ul>
+          {% for item in nav_menu %}<li><a href="{{ url_for(item.endpoint) }}">{{ item.label }}</a></li>{% endfor %}
+        </ul>
+      </div>
+      <div>
+        <h4>Deep dives</h4>
+        <ul>
+          {% for item in nav_deep %}<li><a href="{{ url_for(item.endpoint) }}">{{ item.label }}</a></li>{% endfor %}
+          <li><a href="{{ url_for('api_comparison') }}">Comparison data (JSON)</a></li>
+        </ul>
+      </div>
+    </div>
+    <div class="footer__bottom">
+      <span>{{ labels.site.source_note }}</span>
+      <span>Fonts: Ubuntu Sans (Ubuntu Font Licence 1.0)</span>
+    </div>
+  </div>
+</footer>

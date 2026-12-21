@@ -1,0 +1,21 @@
+{
+  "model": "GAT_MLP_Fusion",
+  "splits_sha256": "2f8e8f860833459075090caaa17a4128f46557a558b1cf208843101e85eed969",
+  "best_params": {
+    "hidden_dim": 64,
+    "heads": 4,
+    "dropout": 0.2,
+    "edge_dropout": 0.1,
+    "lr": 0.0015,
+    "weight_decay": 0.0001
+  },
+  "param_count": 114633,
+  "median_best_epoch": 50,
+  "conformal_coverage": 0.8790953034552724,
+  "mean_train_time_per_fold_sec": 320.0,
+  "mean_inference_time_sec": 1.1,
+  "reload_max_abs_diff": 0.0,
+  "weights_differ_from_init": true,
+  "final_insample_rmse": 0.3002899764601086,
+  "fresh_init_rmse": 1.280217042975358
+}

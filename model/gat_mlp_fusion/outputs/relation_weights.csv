@@ -1,0 +1,9 @@
+relation,weight
+R1_Contiguity,0.12451587
+R2_Spatial_kNN,0.12479237
+R3_Admin_Hierarchy,0.12522797
+R4_Cross_State,0.12549494
+R5_Infra_Sim,0.12489125
+R6_Terrain_Climate_Sim,0.124650404
+R7_Governance_Regime,0.12599862
+R8_Temporal,0.1244286

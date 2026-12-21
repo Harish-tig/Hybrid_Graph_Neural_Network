@@ -1,0 +1,290 @@
+{% extends "base.html" %}
+{% from "components/cards.html" import page_header, section_head, info_card, callout, model_figure, research_caveats with context %}
+{% from "components/charts.html" import chart %}
+{% block title %}Model Comparison{% endblock %}
+
+{% block content %}
+{% set c = content %}
+{% set cmp = store.comparison %}
+{% set ov = cmp.overall %}
+{{ page_header(c.page.eyebrow, c.page.title, c.page.lead, chips=[
+  {'text': '16,757 eligible unit-years'}, {'text': '1,000 district bootstrap resamples'}, {'text': 'V4 · authoritative', 'cls': 'green'}]) }}
+
+{# Summary #}
+<section class="section section--tight">
+  <div class="container">
+    <div class="grid grid-4">
+      {% for p in c.summary %}{{ info_card(p.title, p.body, p.icon) }}{% endfor %}
+    </div>
+  </div>
+</section>
+
+{# Overall metrics #}
+<section class="section" id="metrics">
+  <div class="container">
+    {{ section_head('Overall', 'Overall metrics', 'Out-of-fold predictions, eligible unit-years 2021–2023. Select a metric to compare the four models.') }}
+    <div class="card chart-card reveal" data-metric-explorer data-api="{{ url_for('api_comparison') }}"
+         data-fallback='{{ ov|tojson }}'>
+      <div class="tabs" data-metric-buttons role="group" aria-label="Metric"></div>
+      <div class="chart" data-metric-chart role="img" aria-label="Bar chart of the selected metric for each model"></div>
+      <p class="muted mt-4 mb-0" style="font-size:var(--fs-sm)" data-metric-note></p>
+    </div>
+    <div class="table-wrap mt-5 reveal">
+      <table class="data-table">
+        <caption>Source: results/comparison/model_comparison.csv · lower is better for RMSE/MAE; higher for R², Spearman and precision</caption>
+        <thead><tr>
+          <th scope="col">Model</th>
+          {% for k in ['rmse_z','mae_z','r2_z','spearman_z','rmse_orig','p_at_100_2023','dist_p_at_20_2023','conformal_coverage'] %}
+          <th scope="col" class="n" title="{{ c.metrics[k].desc }}">{{ c.metrics[k].label }}</th>
+          {% endfor %}
+        </tr></thead>
+        <tbody>
+          {% for r in ov %}
+          <tr>
+            <th scope="row">{{ r.model }}</th>
+            <td class="n">{{ r.rmse_z|fmt(4) }}</td><td class="n">{{ r.mae_z|fmt(4) }}</td><td class="n">{{ r.r2_z|fmt(4) }}</td>
+            <td class="n">{{ r.spearman_z|fmt(4) }}</td><td class="n">{{ r.rmse_orig|fmt(2) }}</td>
+            <td class="n">{{ r.p_at_100_2023|fmt(2) }}</td><td class="n">{{ r.dist_p_at_20_2023|fmt(2) }}</td>
+            <td class="n">{{ r.conformal_coverage|fmt(3) }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    <details class="disclosure mt-5">
+      <summary>What each metric means</summary>
+      <div class="disclosure__body">
+        <dl class="spec">{% for k, m in c.metrics.items() %}<dt>{{ m.label }}</dt><dd>{{ m.desc }}</dd>{% endfor %}</dl>
+      </div>
+    </details>
+  </div>
+</section>
+
+{# Confidence intervals #}
+<section class="section" id="ci">
+  <div class="container">
+    {% set ns = namespace(rmse=[], sp=[], tr=[], ts=[]) %}
+    {% for r in ov %}
+      {% set ns.rmse = ns.rmse + [{'label': r.model, 'mean': r.rmse_mean, 'lo': r.rmse_ci_lo, 'hi': r.rmse_ci_hi, 'hi_light': r.key in ('gat_mlp_fusion','graphsage_mlp')}] %}
+      {% set ns.sp = ns.sp + [{'label': r.model, 'mean': r.spearman_mean, 'lo': r.spearman_ci_lo, 'hi': r.spearman_ci_hi, 'hi_light': r.key in ('gat_mlp_fusion','graphsage_mlp')}] %}
+      {% set ns.tr = ns.tr + [[r.model, r.rmse_mean|fmt(4), r.rmse_ci_lo|fmt(4), r.rmse_ci_hi|fmt(4)]] %}
+      {% set ns.ts = ns.ts + [[r.model, r.spearman_mean|fmt(4), r.spearman_ci_lo|fmt(4), r.spearman_ci_hi|fmt(4)]] %}
+    {% endfor %}
+    {{ section_head('Uncertainty', '95% confidence intervals', c.ci_note) }}
+    <div class="grid grid-2">
+      {{ chart('ci-rmse', 'forest', {'rows': ns.rmse, 'digits': 4, 'axisDigits': 3}, 'RMSE with 95% confidence intervals for each model',
+          ns.tr, ['Model', 'Mean', 'CI low', 'CI high'], 'RMSE (z), bootstrap mean and 95% CI. Lower is better.', 'results/comparison/model_comparison.csv') }}
+      {{ chart('ci-spearman', 'forest', {'rows': ns.sp, 'digits': 4, 'axisDigits': 3}, 'Spearman correlation with 95% confidence intervals for each model',
+          ns.ts, ['Model', 'Mean', 'CI low', 'CI high'], 'Spearman ρ, bootstrap mean and 95% CI. Higher is better.', 'results/comparison/model_comparison.csv') }}
+    </div>
+  </div>
+</section>
+
+{# Paired bootstrap #}
+<section class="section" id="paired">
+  <div class="container">
+    {{ section_head('Paired tests', c.paired.title, c.paired.lead) }}
+    <div class="grid grid-3 mb-6">
+      {% for h in c.paired.highlight %}
+      <article class="card reveal{% if loop.first %} card--accent{% endif %}">
+        <span class="card__kicker">{{ h.pair }}</span>
+        <div class="bignum num">{{ h.value }}</div>
+        <div class="num muted" style="font-size:var(--fs-sm)">95% CI {{ h.ci }}</div>
+        <p class="mt-4">{{ h.verdict }}</p>
+      </article>
+      {% endfor %}
+    </div>
+    {% set ns = namespace(rows=[], t=[]) %}
+    {% for r in cmp.paired %}
+      {% set ns.rows = ns.rows + [{'label': r.pair, 'mean': r.rmse_diff_mean, 'lo': r.rmse_diff_ci_lo, 'hi': r.rmse_diff_ci_hi, 'hi_light': r.rmse_significant}] %}
+    {% endfor %}
+    {{ chart('paired-rmse', 'forest', {'rows': ns.rows, 'digits': 4, 'axisDigits': 3, 'zero': True, 'refLabel': 'no difference'},
+        'Paired RMSE differences between models with 95% confidence intervals', None, None,
+        'RMSE difference (A − B). Green dots: the 95% CI excludes zero. Grey dots: not significant.', 'results/comparison/paired_bootstrap_diffs.csv') }}
+    <div class="table-wrap mt-5 reveal">
+      <table class="data-table table-stack">
+        <caption>Source: results/comparison/paired_bootstrap_diffs.csv</caption>
+        <thead><tr><th scope="col">Pair (A − B)</th><th scope="col" class="n">ΔRMSE</th><th scope="col" class="n">95% CI</th><th scope="col">RMSE</th><th scope="col" class="n">ΔSpearman</th><th scope="col" class="n">95% CI</th><th scope="col">Spearman</th></tr></thead>
+        <tbody>
+          {% for r in cmp.paired %}
+          <tr>
+            <th scope="row">{{ r.pair }}</th>
+            <td class="n" data-label="ΔRMSE">{{ r.rmse_diff_mean|fmt(4, sign=True) }}</td>
+            <td class="n ci" data-label="95% CI">[{{ r.rmse_diff_ci_lo|fmt(4) }}, {{ r.rmse_diff_ci_hi|fmt(4) }}]</td>
+            <td data-label="RMSE">{% if r.rmse_significant %}<span class="chip chip--green">significant</span>{% else %}<span class="chip">not significant</span>{% endif %}</td>
+            <td class="n" data-label="ΔSpearman">{{ r.spearman_diff_mean|fmt(4, sign=True) }}</td>
+            <td class="n ci" data-label="95% CI">[{{ r.spearman_diff_ci_lo|fmt(4) }}, {{ r.spearman_diff_ci_hi|fmt(4) }}]</td>
+            <td data-label="Spearman">{% if r.spearman_significant %}<span class="chip chip--green">significant</span>{% else %}<span class="chip">not significant</span>{% endif %}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+{# Ranking metrics #}
+<section class="section" id="ranking">
+  <div class="container">
+    {{ section_head('Ranking', 'Precision of bottom-K lists', 'How many of a model’s predicted lowest-K units are among the observed lowest K. 2023 values are affected by tied and repeated scores.') }}
+    <div class="table-wrap reveal">
+      <table class="data-table">
+        <caption>Source: model/&lt;key&gt;/outputs/ranking_metrics.csv and district_metrics.csv</caption>
+        <thead><tr><th scope="col">Model</th>
+          <th scope="col" class="n">P@50 2022</th><th scope="col" class="n">P@100 2022</th>
+          <th scope="col" class="n">P@50 2023</th><th scope="col" class="n">P@100 2023</th><th scope="col" class="n">P@200 2023</th>
+          <th scope="col" class="n">District P@20 2023</th></tr></thead>
+        <tbody>
+          {% for key in model_keys %}{% set m = store.models[key] %}
+          {% set rk = {} %}
+          {% for r in m.ranking %}{% set _ = rk.update({r.scope ~ '_' ~ r.k: r.precision_at_k}) %}{% endfor %}
+          {% set d23 = m.district|selectattr('year', 'equalto', 2023)|first %}
+          <tr><th scope="row">{{ m.name }}</th>
+            <td class="n">{{ rk['2022_eligible_50']|fmt(2) }}</td><td class="n">{{ rk['2022_eligible_100']|fmt(2) }}</td>
+            <td class="n">{{ rk['2023_eligible_50']|fmt(2) }}</td><td class="n">{{ rk['2023_eligible_100']|fmt(2) }}</td><td class="n">{{ rk['2023_eligible_200']|fmt(2) }}</td>
+            <td class="n">{{ d23.precision_at_20|fmt(2) if d23 else '—' }}</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    <p class="muted mt-4" style="font-size:var(--fs-sm)">No model is consistently best on ranking: Ridge has the highest 2023 P@50, GAT_MLP_Fusion the highest 2023 P@100 and GraphSage_MLP the highest district P@20. With 50–100 units per list, differences of a few units are within noise.</p>
+  </div>
+</section>
+
+{# Ablation #}
+<section class="section" id="ablation">
+  <div class="container">
+    {{ section_head('Graph ablation', c.ablation.title, c.ablation.lead) }}
+    {% set base = (cmp.ablation|selectattr('stage', 'equalto', 'no_graph')|first) %}
+    {% set ns = namespace(rows=[], t=[]) %}
+    {% for r in cmp.ablation %}
+      {% set ns.rows = ns.rows + [{'label': r.label, 'mean': r.rmse_z, 'lo': r.rmse_ci_lo, 'hi': r.rmse_ci_hi, 'hi_light': r.stage not in ('no_graph', 'random_graph_same_degree')}] %}
+      {% set ns.t = ns.t + [[r.label, r.rmse_z|fmt(4), '[' ~ r.rmse_ci_lo|fmt(4) ~ ', ' ~ r.rmse_ci_hi|fmt(4) ~ ']', r.spearman_z|fmt(4), r.p_at_100_2023|fmt(2)]] %}
+    {% endfor %}
+    <div class="split split--top">
+      {{ chart('ablation', 'forest', {'rows': ns.rows, 'digits': 4, 'axisDigits': 3, 'ref': base.rmse_z if base else none, 'refLabel': 'no-graph RMSE'},
+          'GAT_MLP_Fusion RMSE as relations are added, and with a random graph', ns.t, ['Stage', 'RMSE (z)', '95% CI', 'Spearman', 'P@100 2023'],
+          c.ablation.caption, 'model/gat_mlp_fusion/outputs/graph_ablation.csv') }}
+      <div class="stack">
+        <p class="ablation-caption reveal">{{ c.ablation.caption }}</p>
+        <ul class="reveal">{% for p in c.ablation.reading %}<li>{{ p }}</li>{% endfor %}</ul>
+      </div>
+    </div>
+    <div class="grid grid-2 mt-6">
+      {{ model_figure('gat_mlp_fusion', 'relation_weights_and_ablation.png', 'GAT_MLP_Fusion relation weights and ablation figure', 'Relation weights and ablation as plotted by V4.') }}
+      {{ model_figure('graphsage_mlp', 'relation_weights.png', 'GraphSage_MLP relation weights figure', 'GraphSage_MLP learned relation weights as plotted by V4.') }}
+    </div>
+    <div class="mt-6">{% call callout('info', c.relation_weights.title) %}<p>{{ c.relation_weights.body }}</p>{% endcall %}</div>
+  </div>
+</section>
+
+{# Fairness #}
+<section class="section" id="fairness">
+  <div class="container">
+    {{ section_head('Fairness', c.fairness.title, c.fairness.lead) }}
+    <div class="table-wrap reveal">
+      <table class="data-table table-stack">
+        <caption>Source: model/&lt;key&gt;/outputs/fairness_audit.csv · selection flag: group share of the bottom 5% differs by more than 1.5× from its base rate · bias flag: mean signed error above 0.25 SD</caption>
+        <thead><tr><th scope="col">Model</th><th scope="col" class="n">Groups</th><th scope="col" class="n">Flagged</th><th scope="col" class="n">Selection flags</th><th scope="col" class="n">Bias flags</th><th scope="col">Groups with bias flags</th></tr></thead>
+        <tbody>
+          {% for key in model_keys %}{% set f = store.models[key].fairness_summary %}
+          <tr><th scope="row">{{ store.models[key].name }}</th>
+            <td class="n" data-label="Groups">{{ f.total_groups }}</td><td class="n" data-label="Flagged">{{ f.flagged }}</td>
+            <td class="n" data-label="Selection">{{ f.selection_flags }}</td><td class="n" data-label="Bias">{{ f.bias_flags }}</td>
+            <td data-label="Bias groups">{% for g in f.bias_groups %}{{ g.group|title }} <span class="muted">(n={{ g.n_rows }}, {{ g.mean_signed_err_z|fmt(2, sign=True) }} SD)</span>{% if not loop.last %}; {% endif %}{% else %}—{% endfor %}</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    <div class="split split--top mt-6">
+      <ul class="reveal">{% for p in c.fairness.reading %}<li>{{ p }}</li>{% endfor %}</ul>
+      {{ model_figure('graphsage_mlp', 'fairness_chart.png', 'GraphSage_MLP fairness chart saved by V4', 'Fairness chart saved by the GraphSage_MLP run.', c.fairness.png_note) }}
+    </div>
+  </div>
+</section>
+
+{# Priority list #}
+<section class="section" id="priority">
+  <div class="container">
+    {% set pr = cmp.priority %}
+    {{ section_head('Priority lists', c.priority.title, c.priority.lead) }}
+    <div class="split split--top">
+      <div class="table-wrap reveal">
+        <table class="data-table">
+          <caption>2023 eligible units · source: results/comparison/priority_list_diagnostics.json (computed from V4 saved predictions)</caption>
+          <thead><tr><th scope="col">List</th><th scope="col" class="n">No satellite record</th><th scope="col" class="n">Overlap with observed bottom 50</th></tr></thead>
+          <tbody>
+            {% for key in model_keys %}{% set p = pr.models[key] %}
+            <tr><th scope="row">{{ store.models[key].name }} · predicted worst 50</th><td class="n">{{ p.predicted_worst50_no_satellite_share|fmt(0, pct=True) }}</td><td class="n">{{ p.overlap_with_observed_bottom50 }} / 50</td></tr>
+            {% endfor %}
+            <tr class="is-ref"><th scope="row">Observed bottom 50</th><td class="n">{{ pr.observed_bottom50_no_satellite_share|fmt(0, pct=True) }}</td><td class="n">—</td></tr>
+            <tr class="is-ref"><th scope="row">All {{ pr.n_eligible_2023|thousands }} eligible units</th><td class="n">{{ pr.all_eligible_no_satellite_share|fmt(0, pct=True) }}</td><td class="n">—</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <ul class="reveal">{% for p in c.priority.reading %}<li>{{ p }}</li>{% endfor %}</ul>
+    </div>
+    <div class="table-wrap mt-6 reveal">
+      <table class="data-table">
+        <caption>Jaccard similarity of 2023 lists between models · source: results/comparison/worst_list_overlap.json</caption>
+        <thead><tr><th scope="col">Pair</th><th scope="col" class="n">Worst 50 sub-districts</th><th scope="col" class="n">Bottom 20 districts</th></tr></thead>
+        <tbody>
+          {% for pair, v in cmp.overlap.worst_50_subdistricts_2023_jaccard.items() %}
+          <tr><th scope="row">{{ pair|replace('_vs_', ' vs ') }}</th><td class="n">{{ v|fmt(3) }}</td><td class="n">{{ cmp.overlap.bottom_20_districts_2023_jaccard[pair]|fmt(3) }}</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+{# Sensitivity #}
+<section class="section section--tight" id="sensitivity">
+  <div class="container">
+    {{ section_head('Robustness', c.sensitivity.title, c.sensitivity.body) }}
+    <div class="table-wrap reveal">
+      <table class="data-table">
+        <caption>GAT_MLP_Fusion variants · source: model/gat_mlp_fusion/outputs/sensitivity_runs.csv</caption>
+        <thead><tr><th scope="col">Variant</th><th scope="col" class="n">RMSE (z)</th><th scope="col" class="n">Spearman</th><th scope="col" class="n">Flagged groups</th></tr></thead>
+        <tbody>
+          {% for r in cmp.sensitivity %}
+          <tr><th scope="row"><code>{{ r.variant }}</code></th><td class="n">{{ r.rmse_z|fmt(4) }}</td><td class="n">{{ r.spearman_z|fmt(4) }}</td><td class="n">{{ r.flagged_subgroups }}</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+{# Per-model charts #}
+<section class="section" id="charts">
+  <div class="container">
+    {{ section_head('Figures', 'Saved V4 figures by model', 'Predicted versus observed, conformal residuals, the 2023 worst-20 list and the worst-50 map, exactly as saved by each V4 run.') }}
+    <div class="tabs" role="tablist" aria-label="Model figures">
+      {% for key in model_keys %}
+      <button class="tab" role="tab" id="tab-fig-{{ key }}" aria-controls="fig-{{ key }}" aria-selected="{{ 'true' if loop.first else 'false' }}" tabindex="{{ 0 if loop.first else -1 }}">{{ store.models[key].name }}</button>
+      {% endfor %}
+    </div>
+    {% for key in model_keys %}{% set nm = store.models[key].name %}
+    <div class="tabpanel" role="tabpanel" id="fig-{{ key }}" aria-labelledby="tab-fig-{{ key }}" {% if not loop.first %}hidden{% endif %}>
+      <div class="grid grid-2">
+        {{ model_figure(key, 'pred_vs_obs.png', nm ~ ' predicted versus observed', 'Predicted versus observed (out-of-fold).', 'Vertical stripes in 2023 come from units of one district sharing the same observed score.') }}
+        {{ model_figure(key, 'conformal_residuals.png', nm ~ ' conformal residuals', 'Residuals and split-conformal 90% intervals.') }}
+        {{ model_figure(key, 'worst_20_bar.png', nm ~ ' worst 20 sub-districts in 2023', 'Lowest 20 predicted 2023 sub-districts.', 'A prompt for review, not a verdict: see the priority-list caveats.') }}
+        {{ model_figure(key, 'worst_50_map.png', nm ~ ' map of worst 50 sub-districts in 2023', 'Location of the lowest 50 predicted 2023 sub-districts.') }}
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+</section>
+
+{# Caveats #}
+<section class="section" id="caveats">
+  <div class="container">
+    {{ section_head('Caveats', 'Read these before using any ranking', 'These limits apply to every model on this page.') }}
+    {{ research_caveats(store, labels) }}
+  </div>
+</section>
+{% endblock %}
+
+{% block scripts %}<script src="{{ url_for('static', filename='js/comparison.js') }}" defer></script>{% endblock %}

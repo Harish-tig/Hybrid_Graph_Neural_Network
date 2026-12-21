@@ -1,0 +1,97 @@
+{% extends "base.html" %}
+{% from "components/cards.html" import page_header, section_head, stat, info_card, callout, data_figure, model_figure, diagram with context %}
+{% from "components/charts.html" import chart %}
+{% block title %}Graph Representation{% endblock %}
+
+{% block content %}
+{% set c = content %}
+{% set t = store.graph.tests %}
+{{ page_header(c.page.eyebrow, c.page.title, c.page.lead, 'architecture/hero_network.svg') }}
+
+<section class="section">
+  <div class="container">
+    {{ diagram('architecture/table_to_graph.svg', 'From a table of regions to a graph', 'The same regional data, seen as a table and as a graph.', concept=True) }}
+    <div class="grid grid-4 mt-6">
+      {% for p in c.concepts %}{{ info_card(p.title, p.body, p.icon) }}{% endfor %}
+    </div>
+  </div>
+</section>
+
+<section class="section section--tight">
+  <div class="container">
+    <div class="grid grid-4">
+      {{ stat(t.n_total_nodes|thousands, 'nodes (' ~ t.n_unit_nodes|thousands ~ ' units, ' ~ t.n_dist_hubs|thousands ~ ' district hubs, ' ~ t.n_state_hubs ~ ' state hubs)', 'graph_tests.json') }}
+      {{ stat(t.n_total_edges|thousands, 'directed edges across 8 relations', 'graph_tests.json') }}
+      {{ stat(t.n_connected_components|string, 'connected component · ' ~ t.n_isolated_unit_nodes ~ ' isolated units', 'graph_tests.json') }}
+      {{ stat(t.max_unit_degree|string, 'maximum unit degree after caps', 'graph_tests.json') }}
+    </div>
+  </div>
+</section>
+
+<section class="section">
+  <div class="container">
+    <div class="split">
+      <div>
+        {{ section_head('Structure', c.hierarchy.title) }}
+        {% for p in c.hierarchy.body %}<p class="reveal">{{ p }}</p>{% endfor %}
+        <h3 class="mt-6 reveal">{{ c.temporal.title }}</h3>
+        <p class="reveal">{{ c.temporal.body }}</p>
+      </div>
+      {{ diagram('architecture/hierarchy.svg', 'Administrative hierarchy of units, district hubs and state hubs', 'Units → district hubs → state hubs.', concept=True) }}
+    </div>
+  </div>
+</section>
+
+<section class="section">
+  <div class="container">
+    {% set ns = namespace(rows=[], table=[]) %}
+    {% for r in store.graph.relations %}
+      {% set ns.rows = ns.rows + [{'label': r.code ~ ' · ' ~ r.label, 'value': r.n_edges}] %}
+      {% set ns.table = ns.table + [[r.code ~ ' · ' ~ r.label, r.n_edges|thousands, r.homophily_spearman|fmt(3)]] %}
+    {% endfor %}
+    {{ section_head('Relations', 'Eight relation types', 'Each relation is stored separately, with two edge attributes, so the model can treat each kind of connection differently. Full explanations are on the Data page.') }}
+    <div class="split split--top">
+      {{ chart('relation-edges', 'hbar', {'rows': ns.rows, 'digits': 0, 'axisDigits': 0, 'min': 0},
+          'Number of edges per relation', ns.table, ['Relation', 'Edges', 'Homophily'],
+          'Edges per relation (directed). R3 homophily is undefined because hubs carry no score.',
+          'results/graph/relation_summary.csv') }}
+      <div class="stack">
+        <p class="reveal"><a href="{{ url_for('data') }}#relations">Read what each relation connects and why →</a></p>
+        {% call callout('info', 'Homophily is descriptive') %}<p>{{ c.homophily_note }}</p>{% endcall %}
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="section">
+  <div class="container">
+    {{ section_head('Learning', c.consumption.title) }}
+    <div class="split split--top">
+      <div class="steps steps--col">
+        {% for s in c.consumption.steps %}<div class="step reveal"><h4>{{ s.title }}</h4><p>{{ s.body }}</p></div>{% endfor %}
+      </div>
+      {{ diagram('architecture/message_passing.svg', 'Message passing between connected regions', 'Two rounds of message passing give each node a two-hop view.', concept=True) }}
+    </div>
+    <div class="mt-6">{% call callout('info', 'Transductive training') %}<p>{{ c.consumption.transductive }}</p>{% endcall %}</div>
+  </div>
+</section>
+
+<section class="section">
+  <div class="container">
+    {{ section_head('Quality', c.quality.title) }}
+    <div class="grid grid-3">
+      {% for q in c.quality['items'] %}
+      <article class="card reveal">
+        <span class="card__kicker">{{ q.k }}</span>
+        <p>{{ q.v }}</p>
+      </article>
+      {% endfor %}
+    </div>
+    <p class="muted mt-4" style="font-size:var(--fs-xs)">All graph tests passed: {{ 'yes' if t.all_tests_passed else 'see report' }} · source: results/graph/graph_tests.json</p>
+    <div class="grid grid-2 mt-6">
+      {{ model_figure('graphsage_mlp', 'graph_overview.png', 'Graph overview figure saved with GraphSage_MLP', 'Graph overview saved with the GraphSage_MLP run.') }}
+      {{ data_figure('sampled_edge_maps.png', 'Sampled edges of each relation on a map', 'Sampled edges per relation, drawn on the map.') }}
+    </div>
+  </div>
+</section>
+{% endblock %}

@@ -1,0 +1,173 @@
+{% extends "base.html" %}
+{% from "components/cards.html" import section_head, stat, info_card, callout, diagram with context %}
+{% from "components/icons.html" import icon %}
+{% block title %}Introduction{% endblock %}
+
+{% block content %}
+{% set c = content %}
+{% set ov = store.comparison.overall %}
+{% set gs = store.graph.summary %}
+
+{# ---------------------------------------------------------------- Hero #}
+<section class="hero">
+  <div class="hero__art">{{ svg('architecture/hero_network.svg', '', 'Animated network of regions linked by relationships (conceptual)') }}</div>
+  <div class="container">
+    <div class="hero__inner">
+      <span class="eyebrow">{{ c.hero.eyebrow }}</span>
+      <h1>{{ c.hero.title }}</h1>
+      <p class="lead">{{ c.hero.lead }}</p>
+      <div class="flex mt-5">
+        <a class="btn btn--primary" href="{{ url_for('try_model') }}">{{ c.hero.cta_primary }} <span class="btn__arrow" aria-hidden="true">→</span></a>
+        <a class="btn btn--ghost" href="{{ url_for('comparison') }}">{{ c.hero.cta_secondary }}</a>
+      </div>
+      <div class="page-header__meta">
+        <span class="chip chip--green"><span class="chip__dot"></span>V4 · authoritative results</span>
+        <span class="chip">PGI 2021–2023</span>
+        <span class="chip">{{ labels.site.decision_support }}</span>
+      </div>
+    </div>
+  </div>
+</section>
+
+{# ----------------------------------------------------------- Statement #}
+<section class="section section--tight">
+  <div class="container">
+    <div class="statement reveal">
+      <div class="statement__art">{{ svg('general/vision_network.svg') }}</div>
+      <p class="statement__quote">{{ c.statement.quote_html|safe }}</p>
+      <p class="statement__support">{{ c.statement.support }}</p>
+    </div>
+  </div>
+</section>
+
+{# --------------------------------------------------------- Key figures #}
+<section class="section section--tight">
+  <div class="container">
+    <div class="grid grid-4">
+      {{ stat('21,696', 'unit-year nodes: sub-districts and blocks across 2021, 2022 and 2023', 'results/graph/graph_tests.json') }}
+      {{ stat('832,182', 'edges across eight relation types', 'results/graph/relation_summary.csv') }}
+      {{ stat(store.graph.n_features|string, 'target-free features in 11 groups', 'results/graph/feature_manifest.csv') }}
+      {{ stat('4', 'models evaluated on identical folds, seeds and bootstraps', 'results/comparison/model_comparison.csv') }}
+    </div>
+  </div>
+</section>
+
+{# -------------------------------------------------------------- Problem #}
+<section class="section">
+  <div class="container">
+    {{ section_head(c.problem.eyebrow, c.problem.title, c.problem.lead) }}
+    <div class="grid grid-4">
+      {% for p in c.problem.points %}{{ info_card(p.title, p.body, p.icon) }}{% endfor %}
+    </div>
+  </div>
+</section>
+
+{# ------------------------------------------------------------ Objective #}
+<section class="section">
+  <div class="container">
+    <div class="split split--top">
+      <div>
+        {{ section_head(c.objective.eyebrow, c.objective.title) }}
+        <p class="lead reveal">{{ c.objective.body }}</p>
+      </div>
+      <div class="card card--accent reveal">
+        <span class="card__kicker">Research questions</span>
+        <ol class="mb-0">
+          {% for q in c.objective.questions %}<li>{{ q }}</li>{% endfor %}
+        </ol>
+      </div>
+    </div>
+  </div>
+</section>
+
+{# ------------------------------------------------------------- Solution #}
+<section class="section">
+  <div class="container">
+    {{ section_head(c.solution.eyebrow, c.solution.title, c.solution.lead) }}
+    {{ diagram('architecture/table_to_graph.svg', 'A table of regions becomes a graph: rows become nodes, relationships become edges', 'Rows of regional data become nodes; geographic, administrative, similarity and temporal relationships become edges.', concept=True) }}
+    <div class="steps mt-6">
+      {% for s in c.solution.steps %}
+      <div class="step reveal"><h4>{{ s.title }}</h4><p>{{ s.body }}</p></div>
+      {% endfor %}
+    </div>
+    <p class="mt-5 reveal"><a href="{{ url_for('graph') }}">How the graph is represented →</a> &nbsp;·&nbsp; <a href="{{ url_for('architecture') }}">The proposed hybrid architecture →</a></p>
+  </div>
+</section>
+
+{# -------------------------------------------------------------- Why GNN #}
+<section class="section">
+  <div class="container">
+    {{ section_head(c.why_gnn.eyebrow, c.why_gnn.title) }}
+    <div class="split split--top">
+      <div class="stack">
+        <div class="card card--flat reveal">
+          <span class="card__kicker">{{ c.why_gnn.conventional_title }}</span>
+          <p>{{ c.why_gnn.conventional }}</p>
+        </div>
+        <div class="card card--accent reveal">
+          <span class="card__kicker">{{ c.why_gnn.gnn_title }}</span>
+          <p>{{ c.why_gnn.gnn }}</p>
+        </div>
+        <div class="card card--flat reveal">
+          <span class="card__kicker">{{ c.why_gnn.hybrid_title }}</span>
+          <p>{{ c.why_gnn.hybrid }}</p>
+        </div>
+      </div>
+      {{ diagram('architecture/message_passing.svg', 'Message passing: a region gathers information from connected regions', 'Message passing: each node gathers information from its neighbours, layer by layer.', concept=True) }}
+    </div>
+  </div>
+</section>
+
+{# -------------------------------------------------------------- Outcome #}
+<section class="section">
+  <div class="container">
+    {{ section_head(c.outcome.eyebrow, c.outcome.title) }}
+    <div class="grid grid-3">
+      {% for p in c.outcome.points %}{{ info_card(p.title, p.body, p.icon) }}{% endfor %}
+    </div>
+  </div>
+</section>
+
+{# ------------------------------------------------------------- Findings #}
+<section class="section">
+  <div class="container">
+    {{ section_head(c.findings.eyebrow, c.findings.title) }}
+    <div class="split split--top">
+      <ul class="findings reveal">
+        {% for f in c.findings.points %}<li>{{ f }}</li>{% endfor %}
+      </ul>
+      <div class="table-wrap reveal">
+        <table class="data-table">
+          <caption>Out-of-fold, eligible unit-years 2021–2023 · source: results/comparison/model_comparison.csv</caption>
+          <thead><tr><th scope="col">Model</th><th scope="col" class="n">RMSE (z)</th><th scope="col" class="n">R²</th><th scope="col" class="n">Spearman</th></tr></thead>
+          <tbody>
+          {% for r in ov %}
+            <tr><th scope="row">{{ r.model }}</th><td class="n">{{ r.rmse_z|fmt(4) }}</td><td class="n">{{ r.r2_z|fmt(4) }}</td><td class="n">{{ r.spearman_z|fmt(4) }}</td></tr>
+          {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+    {% call callout('caveat', 'Read the evidence with its limits') %}
+      <p>Differences between the neural models are small, and the 2023 sub-district priority list is not validated. See the
+        <a href="{{ url_for('comparison') }}">full comparison</a> for confidence intervals, ablation and fairness audit, and the
+        <a href="{{ url_for('conclusion') }}">conclusion</a> for what the evidence does and does not show.</p>
+    {% endcall %}
+  </div>
+</section>
+
+{# ------------------------------------------------------------ Navigate #}
+<section class="section section--tight">
+  <div class="container">
+    <div class="grid grid-auto">
+      {% for item in nav_menu[1:] %}
+      <a class="card card--interactive reveal" href="{{ url_for(item.endpoint) }}">
+        <span class="card__kicker">{{ item.num }}</span>
+        <h3>{{ item.label }}</h3>
+        <p>{{ item.desc }}</p>
+      </a>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+{% endblock %}

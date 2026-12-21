@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}{{ labels.site.title }}{% endblock %} · {{ labels.site.short_title }}</title>
+  <meta name="description" content="{% block description %}{{ labels.site.description }}{% endblock %}">
+  <meta name="theme-color" content="#0B0D0B">
+  <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='images/branding/favicon.svg') }}">
+  <link rel="preload" href="{{ url_for('static', filename='fonts/UbuntuSans-var.woff') }}" as="font" type="font/woff" crossorigin>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/components.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/pages.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/responsive.css') }}">
+  <script>document.documentElement.classList.add('js');</script>
+  {% block head %}{% endblock %}
+</head>
+<body data-page="{{ current_endpoint }}">
+  <a class="skip-link" href="#main">Skip to content</a>
+  {% include "components/navbar.html" %}
+  {% include "components/hamburger.html" %}
+
+  <main id="main" class="page-enter" tabindex="-1">
+    {% if results_missing %}
+      <div class="container mt-5">
+        <div class="results__error" role="status">
+          Some saved result files are missing, so parts of this page may be incomplete:
+          <code>{{ results_missing|join(', ') }}</code>
+        </div>
+      </div>
+    {% endif %}
+    {% block content %}{% endblock %}
+  </main>
+
+  {% include "components/footer.html" %}
+
+  <div class="lightbox" role="dialog" aria-modal="true" aria-label="Enlarged figure" data-lightbox>
+    <button class="lightbox__close" type="button" aria-label="Close enlarged figure" data-lightbox-close>×</button>
+    <img alt="">
+  </div>
+
+  <script src="{{ url_for('static', filename='js/navigation.js') }}" defer></script>
+  <script src="{{ url_for('static', filename='js/charts.js') }}" defer></script>
+  <script src="{{ url_for('static', filename='js/main.js') }}" defer></script>
+  {% block scripts %}{% endblock %}
+</body>
+</html>

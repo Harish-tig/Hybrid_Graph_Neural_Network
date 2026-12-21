@@ -1,0 +1,75 @@
+{
+  "hero": {
+    "eyebrow": "Hybrid Graph Neural Networks · Regional education governance",
+    "title": "Learning from regions and the connections between them",
+    "lead": "A research study of hybrid Graph Neural Networks for analysing school education across India's sub-districts, using the Performance Grading Index (PGI) for 2021–2023 together with census, geographic, satellite and governance data.",
+    "cta_primary": "Explore the models",
+    "cta_secondary": "See the evidence"
+  },
+  "statement": {
+    "quote_html": "Understanding regional education requires understanding <em>the relationships between regions</em>. Graph Neural Networks provide a framework for learning from both regional characteristics and the connections that link them.",
+    "support": "The potential of graph-based learning depends on the quality of the data, the relevance of the relationships represented, and the completeness of the underlying graph."
+  },
+  "problem": {
+    "eyebrow": "01 · The problem",
+    "title": "Where does school education need support — and why there?",
+    "lead": "India's Performance Grading Index for districts scores school education on outcomes, classroom practice, infrastructure, safety, digital learning and governance. At sub-district (block) level these scores cover roughly 7,200 units every year. Planners need to see which units are struggling and what surrounds them — but the evidence is spread across many datasets and the units themselves are not independent.",
+    "points": [
+      {"icon": "layers", "title": "Many interacting factors", "body": "Learning outcomes move with school infrastructure, health and nutrition, connectivity, livelihoods, terrain and administrative capacity — not with any single indicator."},
+      {"icon": "map", "title": "Regions are not isolated", "body": "Neighbouring blocks share labour markets, roads, terrain, district administration and state policy. A unit's context is partly defined by the units around it."},
+      {"icon": "link", "title": "Fragmented, shifting data", "body": "PGI uses current administrative units, while census and geographic data use 2011 boundaries. States, districts and blocks have been split, merged and renamed since then."},
+      {"icon": "shield", "title": "Decisions need honest evidence", "body": "Any ranking used to direct attention must come with uncertainty, fairness checks and clear limits — and must stay a tool for human judgement."}
+    ]
+  },
+  "objective": {
+    "eyebrow": "02 · Research objective",
+    "title": "Can learning from connections add useful information?",
+    "body": "The study investigates whether hybrid Graph Neural Networks — models that learn from a region's own characteristics and from its relationships with other regions — can predict sub-district PGI scores and support the identification of units that may need attention, when evaluated honestly against strong models that use no graph at all.",
+    "questions": [
+      "How accurately can sub-district PGI scores be predicted from target-free regional data?",
+      "Does representing geographic, administrative, similarity and temporal relationships as a graph add information beyond a region's own features?",
+      "Are the resulting rankings stable, fair across groups, and honest about uncertainty?"
+    ]
+  },
+  "solution": {
+    "eyebrow": "03 · Proposed solution",
+    "title": "A multi-relational graph and a hybrid model",
+    "lead": "The proposed framework turns a table of regions into a graph and lets a neural network learn from both views at once.",
+    "steps": [
+      {"title": "Link the data", "body": "A hierarchical crosswalk maps every PGI unit to Census 2011 geography (98.58% at district level or better)."},
+      {"title": "Describe each region", "body": "647 target-free features in 11 groups — infrastructure, health, services, economy, terrain, climate, governance, data quality."},
+      {"title": "Connect the regions", "body": "Eight relation types: contiguity, spatial kNN, administrative hierarchy, cross-state, infrastructure, terrain/climate, governance regime and time."},
+      {"title": "Learn from both", "body": "A feature branch learns from the region itself; a graph branch passes messages along relations; the two are fused."},
+      {"title": "Evaluate honestly", "body": "Grouped cross-validation, district bootstrap confidence intervals, paired tests, graph ablation with a random-graph control, and a fairness audit."}
+    ]
+  },
+  "why_gnn": {
+    "eyebrow": "04 · Why graph neural networks",
+    "title": "Conventional models see rows. GNNs also see relationships.",
+    "conventional_title": "Conventional machine learning",
+    "conventional": "Models such as linear regression or a standard neural network treat each region as an independent row of features. Context from neighbouring or similar regions is only available if it is hand-engineered into the features.",
+    "gnn_title": "Graph neural networks",
+    "gnn": "A GNN represents regions as nodes and relationships as edges. Through message passing, each region repeatedly gathers information from the regions it is connected to, so its learned representation reflects both its own data and its surroundings.",
+    "hybrid_title": "Hybrid architectures",
+    "hybrid": "A hybrid model keeps a dedicated branch for the region's own features and fuses it with the graph branch. If the graph carries little extra signal, the model can still rely on the region's own data; if it carries more, the model can use it."
+  },
+  "outcome": {
+    "eyebrow": "05 · Expected outcome",
+    "title": "A decision-support prototype with evidence attached",
+    "points": [
+      {"icon": "chart", "title": "Predicted scores with uncertainty", "body": "Out-of-fold PGI estimates for every unit-year, with split-conformal 90% prediction intervals."},
+      {"icon": "target", "title": "Ranked lists for human review", "body": "Lowest- and highest-predicted sub-districts and districts — starting points for field verification, not decisions."},
+      {"icon": "flask", "title": "Evidence about the graph", "body": "Measured, uncertainty-aware evidence on whether — and which — relationships add information under the current data."}
+    ]
+  },
+  "findings": {
+    "eyebrow": "06 · What the V4 experiments show",
+    "title": "Evidence so far",
+    "points": [
+      "Neural models clearly outperform the linear baseline: MLP vs Ridge RMSE difference −0.0182, 95% CI [−0.0294, −0.0063].",
+      "The two hybrid graph models reach the lowest RMSE point estimates. GraphSage_MLP vs MLP: −0.0074, 95% CI [−0.0116, −0.0034].",
+      "Adding geographic and administrative relations lowered ablation RMSE from 0.4580 to 0.4482, while a random graph of the same degree gave no gain (0.4577). This points to the real structure rather than added capacity — although these ablation differences are small and their confidence intervals overlap.",
+      "The measured graph contribution is small and the sub-district priority list is not validated; data gaps and 2023 label granularity limit what the current data can show."
+    ]
+  }
+}

@@ -1,0 +1,114 @@
+{
+  "page": {
+    "eyebrow": "03 · Model Details",
+    "title": "Four models, one question",
+    "lead": "Two baselines that use only a region's own features, and two hybrid models that also learn from the region's relationships. All four share the same 647 inputs, the same cross-validation splits and the same evaluation, so differences between them can be attributed to the architecture."
+  },
+  "shared": {
+    "title": "Shared training protocol",
+    "items": [
+      {
+        "k": "Inputs",
+        "v": "647 target-free features; median imputation and scaling fitted inside each training fold"
+      },
+      {
+        "k": "Target",
+        "v": "Overall PGI score, z-scored within each year over eligible rows"
+      },
+      {
+        "k": "Splits",
+        "v": "5-fold GroupKFold keeping a unit's years and its district siblings together (one split hash for all models)"
+      },
+      {
+        "k": "Early stopping",
+        "v": "10% of training districts held out as inner validation"
+      },
+      {
+        "k": "Seeds",
+        "v": "5 seeds (42–46) ensembled per fold for neural models; Ridge is deterministic"
+      },
+      {
+        "k": "Tuning",
+        "v": "MLP and GraphSAGE hyper-parameters chosen by Optuna (12 trials) on fold-0 inner validation, then frozen — a mild optimism V4 discloses. GAT_MLP_Fusion's saved run records a fixed configuration (width 64, 4 heads, dropout 0.2, edge dropout 0.1); Ridge selects α by RidgeCV"
+      },
+      {
+        "k": "Uncertainty",
+        "v": "Split-conformal 90% intervals; 1,000-resample district bootstrap CIs"
+      }
+    ]
+  },
+  "models": {
+    "ridge": {
+      "what": "Ridge regression is ordinary linear regression with an L2 penalty that shrinks the weights. It is the most transparent model in the study and the reference that more complex models must beat.",
+      "how": "It learns one weight per feature plus an intercept, so the prediction is a weighted sum of the 647 standardised features. The penalty strength α is chosen by cross-validation (RidgeCV over a log-spaced grid) inside every training fold.",
+      "inputs": "The 647 regional features only. No neighbour information, no graph.",
+      "layers": [
+        "Fold-wise median imputation and standardisation",
+        "One linear layer: ŷ = w·x + b (647 weights + 1 intercept)",
+        "L2 penalty α‖w‖², α selected per fold by RidgeCV"
+      ],
+      "prediction": "Outputs a z-score for the overall PGI, which is converted back to the original scale for each year.",
+      "role": "Answers the question “how much can a simple, linear combination of regional indicators explain?” Every other model is judged against it.",
+      "behaviour": "Ridge has the highest error of the four, and MLP improves on it significantly. Its 2023 worst-50 list overlaps least with the neural models (Jaccard ≈ 0.41–0.43), yet it has the highest 2023 Precision@50 (0.34) and the lowest no-satellite share in its worst-50 list (50%) — a reminder that lower RMSE does not automatically give a better priority list.",
+      "limitations": "Cannot represent interactions or non-linear effects, cannot use regional context, and predicts only the main target."
+    },
+    "mlp": {
+      "what": "A multilayer perceptron (MLP) is a feed-forward neural network. Here it is the graph-free neural baseline: the same inputs as the hybrid models, but no relationships.",
+      "how": "The 647 features pass through three hidden layers. Each layer applies a linear transformation, layer normalisation, a ReLU non-linearity and dropout. A shared representation feeds two heads.",
+      "inputs": "The 647 regional features only.",
+      "layers": [
+        "Hidden layer 1: Linear 647→192 · LayerNorm · ReLU · Dropout",
+        "Hidden layer 2: Linear 192→192 · LayerNorm · ReLU · Dropout",
+        "Hidden layer 3: Linear 192→192 · LayerNorm · ReLU · Dropout",
+        "Main head: Linear 192→1 (overall PGI z-score)",
+        "Auxiliary head: Linear 192→6 (the six PGI category scores)"
+      ],
+      "prediction": "Trained on MSE(main) + 0.3 × MSE(auxiliary). Auxiliary targets are used only where they exist (2021–2022 eligible rows); they act as extra supervision that encourages the shared layers to learn education-relevant structure.",
+      "role": "Isolates what non-linearity adds. If a hybrid model beats the MLP, the improvement can be attributed to the graph rather than to depth alone.",
+      "behaviour": "Significantly better than Ridge (RMSE difference −0.0182, 95% CI [−0.0294, −0.0063]; Spearman also significantly higher). Its worst-50 2023 list is the most dominated by units without satellite records (82%).",
+      "limitations": "Sees each region in isolation. Any regional context must already be encoded in the features."
+    },
+    "gat_mlp_fusion": {
+      "what": "A hybrid model combining a relational Graph Attention Network (GATv2) with an MLP branch. Attention lets a region weight each neighbour differently instead of averaging them.",
+      "how": "Features are projected to width 64. Two relational GATv2 layers then run attention separately for each of the eight relations (four heads of width 16, using the 2-dimensional edge attributes and 10% edge dropout). A second attention step mixes the eight relation outputs per node. A parallel MLP branch processes the raw features, and a learned sigmoid gate decides, dimension by dimension, how much of each branch to use.",
+      "inputs": "The 647 features of every node plus the full multi-relational graph (24,057 nodes, 832,182 edges, 8 relations, 2 edge attributes).",
+      "layers": [
+        "Input projection: Linear 647→64 · LayerNorm · ReLU",
+        "Relational GATv2 layer 1 (per-relation attention, 4 heads × 16) + relation attention β + residual",
+        "Relational GATv2 layer 2 (same structure) + residual → h_graph",
+        "MLP branch: 2 × [Linear · LayerNorm · ReLU · Dropout], 647→64→64 → h_mlp",
+        "Gate: g = σ(W[h_graph ‖ h_mlp]); h = g⊙h_graph + (1−g)⊙h_mlp",
+        "Main head 64→1 and auxiliary head 64→6"
+      ],
+      "prediction": "Same loss as the MLP (main + 0.3 × auxiliary). Two message-passing layers give each node a two-hop view of its neighbourhood.",
+      "role": "Tests whether learning which neighbours and which relations matter — through attention — adds information over the feature-only MLP.",
+      "behaviour": "Second-lowest overall RMSE (0.4473) and the lowest 2023-eligible RMSE (0.3782), with the highest 2023 Precision@100 (0.34). Its improvement over MLP is not statistically significant (−0.0061, 95% CI [−0.0123, 0.0001]), and it is statistically indistinguishable from GraphSage_MLP. The graph ablation was run with this architecture.",
+      "limitations": "Likely the most expensive model: its run summary records ≈320 s per fold, but the saved notebook reloads earlier out-of-fold predictions and writes this time (and the median best epoch of 50) as fixed values rather than re-measuring them. For the same reason, the configuration that produced the saved predictions cannot be re-confirmed from the saved run. ONNX export timed out on the 832k-edge graph. Attention weights are not explanations, and its learned relation attention is close to uniform."
+    },
+    "graphsage_mlp": {
+      "what": "A hybrid model combining relational GraphSAGE with an MLP branch. GraphSAGE summarises a node's neighbourhood by aggregating (here, averaging) messages from its neighbours.",
+      "how": "Features are projected to width 80. In each of two relational GraphSAGE layers, every relation has its own weights: messages W_r·x_u + E_r·e_uv are averaged over the node's neighbours in that relation. The eight relation summaries are combined with learned softmax weights and added to a self-transformation, followed by LayerNorm, ReLU and a residual connection. The graph output is concatenated with an MLP branch and passed through a shared head.",
+      "inputs": "The 647 features of every node plus the full multi-relational graph with its 2 edge attributes.",
+      "layers": [
+        "Input projection: Linear 647→80 · LayerNorm · ReLU",
+        "Relational GraphSAGE layer 1: per-relation mean aggregation + softmax relation weights + self term + residual",
+        "Relational GraphSAGE layer 2 (same structure) → h_graph",
+        "MLP branch: 2 × [Linear · LayerNorm · ReLU · Dropout], 647→80→80 → h_mlp",
+        "Concatenate [h_graph ‖ h_mlp] (160) → shared head Linear 160→80 · LayerNorm · ReLU · Dropout",
+        "Main head 80→1 and auxiliary head 80→6"
+      ],
+      "prediction": "Same loss as the MLP (main + 0.3 × auxiliary), with a two-hop receptive field.",
+      "role": "Tests whether simpler, averaged neighbourhood context — with relation-specific transformations — adds information over the feature-only MLP.",
+      "behaviour": "Lowest overall RMSE point estimate (0.4461) and the highest 2023 district Precision@20 (0.70). It is the only graph model whose RMSE improvement over MLP has a 95% CI excluding zero (−0.0074, [−0.0116, −0.0034]); its Spearman improvement is not significant.",
+      "limitations": "Graph training costs ≈158 s per fold versus ≈23 s for the MLP. The ONNX export shows a parity warning (TorchScript is exact). 74% of its 2023 worst-50 list lacks satellite records, and the learned relation weights are close to uniform."
+    }
+  },
+  "relation_weights": {
+    "title": "How to read the learned relation weights",
+    "body": [
+      "Both graph models learn weights over the eight relations. With eight relations, a uniform weighting is 1/8 = 0.125.",
+      "The learned values stay close to that: 0.1202–0.1304 for GraphSage_MLP and 0.1244–0.1260 for GAT_MLP_Fusion (mean attention over nodes).",
+      "The models therefore did not learn to strongly prioritise any single relation. Small differences — such as GraphSAGE's slightly higher weight on administrative hierarchy (0.1304) — should not be read as evidence of importance. This is consistent with the ablation, where adding relations R4–R8 after R1–R3 gave no further gain."
+    ]
+  }
+}

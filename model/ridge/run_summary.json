@@ -1,0 +1,20 @@
+{
+  "model": "Ridge",
+  "splits_sha256": "2f8e8f860833459075090caaa17a4128f46557a558b1cf208843101e85eed969",
+  "param_count": 648,
+  "fold_alphas": [
+    31.622776601683793,
+    31.622776601683793,
+    10.0,
+    31.622776601683793,
+    31.622776601683793
+  ],
+  "final_alpha": 17.78279410038923,
+  "conformal_coverage": 0.8977740645700304,
+  "mean_train_time_per_fold_sec": 3.431833819200983,
+  "mean_inference_time_sec": 0.007967722998000682,
+  "reload_max_abs_diff": 0.0,
+  "weights_differ_from_init": true,
+  "final_insample_rmse": 0.37229577826202453,
+  "fresh_init_rmse": 1.0
+}

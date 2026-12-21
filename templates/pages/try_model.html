@@ -1,0 +1,90 @@
+{% extends "base.html" %}
+{% from "components/cards.html" import page_header, section_head, callout with context %}
+{% from "components/icons.html" import icon %}
+{% block title %}Try Model{% endblock %}
+
+{% block content %}
+{% set c = content %}
+{{ page_header(c.page.eyebrow, c.page.title, c.page.lead, chips=[
+  {'text': 'Saved V4 out-of-fold predictions', 'cls': 'green'},
+  {'text': 'Prediction year ' ~ run_cfg.year},
+  {'text': 'No live inference'}]) }}
+
+<section class="section section--tight">
+  <div class="container">
+    <div class="grid grid-2">
+      <div class="card card--flat reveal">
+        <span class="card__kicker">{{ c.page.how_title }}</span>
+        <ul class="mb-0">{% for p in c.page.how %}<li>{{ p }}</li>{% endfor %}</ul>
+      </div>
+      {% call callout('caveat', c.page.caveat_title) %}<p>{{ c.page.caveat }}</p>{% endcall %}
+    </div>
+  </div>
+</section>
+
+<section class="section" data-try-model data-min="{{ run_cfg.min }}" data-max="{{ run_cfg.max }}" data-api="{{ url_for('api_run') }}">
+  <div class="container">
+    <div class="tabs" role="tablist" aria-label="Choose a model">
+      {% for key in model_keys %}{% set m = c.models[key] %}
+      <button class="tab" role="tab" id="tab-{{ key }}" aria-controls="panel-{{ key }}"
+              aria-selected="{{ 'true' if loop.first else 'false' }}" tabindex="{{ 0 if loop.first else -1 }}">
+        {{ m.name }} <span class="tab__tag">{{ 'graph' if m.graph else 'no graph' }}</span>
+      </button>
+      {% endfor %}
+    </div>
+
+    {% for key in model_keys %}{% set m = c.models[key] %}
+    <div class="tabpanel" role="tabpanel" id="panel-{{ key }}" aria-labelledby="tab-{{ key }}" {% if not loop.first %}hidden{% endif %}>
+      <article class="card">
+        <div class="model-panel">
+          <div class="model-panel__art">{{ svg('models/' ~ key ~ '.svg', '', m.name ~ ' architecture (conceptual)') }}</div>
+          <div>
+            <span class="card__kicker">{{ m.tag }} · {{ m.uses }}</span>
+            <h2 class="mt-0">{{ m.name }}</h2>
+            <p>{{ m.intro }}</p>
+            <p class="muted" style="font-size:var(--fs-sm)"><a href="{{ url_for('details') }}#{{ key }}">Full architecture →</a></p>
+
+            <form class="controls" data-model-form data-model="{{ key }}" novalidate>
+              <div class="field">
+                <label class="field__label" for="n-{{ key }}">Number of sub-districts</label>
+                <div class="input-number">
+                  <button type="button" data-step="-1" aria-label="Decrease">−</button>
+                  <input id="n-{{ key }}" name="n" type="number" inputmode="numeric" min="{{ run_cfg.min }}" max="{{ run_cfg.max }}"
+                         step="1" value="{{ run_cfg.default }}" aria-describedby="hint-{{ key }} err-{{ key }}" required>
+                  <button type="button" data-step="1" aria-label="Increase">+</button>
+                </div>
+                <span class="field__hint" id="hint-{{ key }}">{{ run_cfg.min }}–{{ run_cfg.max }} units</span>
+                <span class="field__error" id="err-{{ key }}" aria-live="polite"></span>
+              </div>
+              <fieldset class="field" style="border:0;padding:0;margin:0">
+                <legend class="field__label">Show</legend>
+                <div class="segmented">
+                  <input type="radio" id="mode-best-{{ key }}" name="mode" value="best" checked>
+                  <label for="mode-best-{{ key }}">Best</label>
+                  <input type="radio" id="mode-worst-{{ key }}" name="mode" value="worst">
+                  <label for="mode-worst-{{ key }}">Worst</label>
+                </div>
+                <span class="field__hint">Highest / lowest predicted</span>
+                <span class="field__error"></span>
+              </fieldset>
+              <div class="field">
+                <button type="submit" class="btn btn--primary">Run {{ icon('arrow', 16) }}</button>
+                <span class="field__hint">Reads saved output</span>
+                <span class="field__error"></span>
+              </div>
+            </form>
+          </div>
+        </div>
+
+        <div class="results" id="results-{{ key }}" aria-live="polite">
+          <div class="results__empty">Choose the number of units and Best or Worst, then select <strong>Run</strong> to view {{ m.name }}'s saved 2023 predictions.</div>
+        </div>
+      </article>
+    </div>
+    {% endfor %}
+    <noscript><div class="results__error mt-5">JavaScript is needed to load results here. The same saved output is available directly from the API, e.g. <code>{{ url_for('api_run') }}?model=graphsage_mlp&amp;n=10&amp;mode=worst</code>.</div></noscript>
+  </div>
+</section>
+{% endblock %}
+
+{% block scripts %}<script src="{{ url_for('static', filename='js/try_model.js') }}" defer></script>{% endblock %}

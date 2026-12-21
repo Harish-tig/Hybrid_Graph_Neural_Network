@@ -1,0 +1,26 @@
+{
+  "description": "Derived from V4 oof_predictions.csv, nodes_pgi.parquet and features_raw.parquet (dq_has_satellite) by scripts/prepare_outputs.py. 2023 eligible units only.",
+  "n_eligible_2023": 2311,
+  "all_eligible_no_satellite_share": 0.4634,
+  "observed_bottom50_no_satellite_share": 0.52,
+  "observed_bottom50_cutoff_score": 219.48,
+  "observed_units_tied_at_cutoff": 11,
+  "models": {
+    "ridge": {
+      "predicted_worst50_no_satellite_share": 0.5,
+      "overlap_with_observed_bottom50": 17
+    },
+    "mlp": {
+      "predicted_worst50_no_satellite_share": 0.82,
+      "overlap_with_observed_bottom50": 11
+    },
+    "gat_mlp_fusion": {
+      "predicted_worst50_no_satellite_share": 0.8,
+      "overlap_with_observed_bottom50": 13
+    },
+    "graphsage_mlp": {
+      "predicted_worst50_no_satellite_share": 0.74,
+      "overlap_with_observed_bottom50": 15
+    }
+  }
+}

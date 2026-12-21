@@ -1,0 +1,49 @@
+{
+  "page": {
+    "eyebrow": "Conclusion",
+    "title": "A promising framework, a modest result, a clear path forward",
+    "lead": "This project set out to test whether learning from the relationships between regions helps describe sub-district education performance in India. The answer is a careful yes: a small but real gain, a framework that fits the problem, and limits that are mostly in the data rather than in the idea."
+  },
+  "findings": {
+    "title": "What was demonstrated",
+    "items": [
+      {"icon": "check", "title": "A working multi-relational graph", "body": "24,057 nodes and 832,182 edges across eight relation types, built from public data, passing every construction test."},
+      {"icon": "chart", "title": "Competitive accuracy", "body": "Both hybrid GNNs reach the lowest RMSE and highest R² of the four models (R² ≈ 0.80 on within-year z-scores)."},
+      {"icon": "scale", "title": "A small, significant graph gain", "body": "GraphSage_MLP improves on the MLP by 0.0074 RMSE (95% CI −0.0116 to −0.0034). A random graph gives no gain, so the improvement is tied to real structure."},
+      {"icon": "shield", "title": "A verified pipeline", "body": "Identical folds, seeds and bootstraps for all models; paired tests; fairness audit; 15 automated verification gates."}
+    ]
+  },
+  "not_shown": {
+    "title": "What was not demonstrated",
+    "items": [
+      "That graph models are substantially better than strong non-graph models — the margin is small and rank correlation does not differ significantly.",
+      "That either GNN is better than the other — GAT_MLP_Fusion and GraphSage_MLP are statistically tied.",
+      "That any particular relation matters most — learned relation weights stay near uniform.",
+      "That predicted low scores identify the regions most in need — priority lists are strongly influenced by missing satellite data.",
+      "Any causal effect of one region on another."
+    ]
+  },
+  "use": {
+    "title": "Appropriate use: a decision-support prototype",
+    "body": "The models produce estimates with intervals that can help analysts ask better questions: which regions look unusual given their context, where data are missing, which neighbours resemble each other. They are a starting point for review, not a ranking for action. The system does not allocate resources or make policy decisions, and any shortlist must be verified with up-to-date administrative data and field knowledge.",
+    "steps": [
+      {"title": "Model estimate", "body": "Pre-computed prediction and interval"},
+      {"title": "Data check", "body": "Link level, satellite coverage, label granularity"},
+      {"title": "Expert review", "body": "Administrators and domain experts"},
+      {"title": "Field verification", "body": "On-the-ground confirmation before any decision"}
+    ]
+  },
+  "future": {
+    "title": "Future potential (hypotheses, not findings)",
+    "lead": "The experiments suggest the limiting factor is data rather than method. These directions are expected to make graph learning more useful, but each would need to be tested.",
+    "items": [
+      {"icon": "target", "title": "Genuine sub-district outcomes", "body": "2023 labels are often repeated within districts. Truly unit-level scores would let relationships between units carry more information."},
+      {"icon": "satellite", "title": "Complete satellite coverage", "body": "Filling satellite gaps would remove the largest known driver of priority-list distortion."},
+      {"icon": "link", "title": "Current boundaries", "body": "A post-2011 boundary crosswalk would reduce district- and state-level fallbacks and sharpen geographic relations."},
+      {"icon": "users", "title": "Real flows between regions", "body": "Teacher transfers, student movement, shared programmes and road travel time could add relations that reflect actual interaction rather than proximity or similarity."},
+      {"icon": "clock", "title": "Longer time series", "body": "More years would strengthen temporal relations and allow forecasting to be tested."},
+      {"icon": "eye", "title": "Explanations for reviewers", "body": "Per-prediction neighbour and relation contributions could help experts judge when a prediction relies on context."}
+    ]
+  },
+  "closing": "Understanding regional education requires understanding the relationships between regions. This study shows that those relationships can be represented, learned from and tested rigorously — and that the value they add grows with the quality and completeness of the data behind them."
+}

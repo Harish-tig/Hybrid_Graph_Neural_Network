@@ -1,0 +1,66 @@
+{% extends "base.html" %}
+{% from "components/cards.html" import page_header, section_head, info_card, callout, research_caveats with context %}
+{% from "components/icons.html" import icon %}
+{% block title %}Conclusion{% endblock %}
+
+{% block content %}
+{% set c = content %}
+{{ page_header(c.page.eyebrow, c.page.title, c.page.lead, 'general/vision_network.svg', chips=[
+  {'text': labels.site.decision_support, 'cls': 'amber'}]) }}
+
+<section class="section" id="caveats">
+  <div class="container">
+    {{ section_head('Read first', 'Caveats', 'These limits shape everything below. They are shown in full on the Model Comparison page as well.') }}
+    {{ research_caveats(store, labels) }}
+  </div>
+</section>
+
+<section class="section">
+  <div class="container">
+    {{ section_head('Findings', c.findings.title) }}
+    <div class="grid grid-4">
+      {% for p in c.findings['items'] %}{{ info_card(p.title, p.body, p.icon) }}{% endfor %}
+    </div>
+  </div>
+</section>
+
+<section class="section">
+  <div class="container">
+    <div class="split split--top">
+      <div>
+        {{ section_head('Limits', c.not_shown.title) }}
+        <ul class="reveal">{% for p in c.not_shown['items'] %}<li>{{ p }}</li>{% endfor %}</ul>
+      </div>
+      <div>
+        {{ section_head('Use', c.use.title) }}
+        <p class="reveal">{{ c.use.body }}</p>
+        <div class="steps mt-5">
+          {% for s in c.use.steps %}<div class="step reveal"><h4>{{ s.title }}</h4><p>{{ s.body }}</p></div>{% endfor %}
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="section">
+  <div class="container">
+    {{ section_head('Future', c.future.title, c.future.lead) }}
+    <div class="grid grid-3">
+      {% for p in c.future['items'] %}{{ info_card(p.title, p.body, p.icon, kicker='Hypothesis') }}{% endfor %}
+    </div>
+  </div>
+</section>
+
+<section class="section section--tight">
+  <div class="container">
+    <div class="statement reveal">
+      <div class="statement__art">{{ svg('general/vision_network.svg') }}</div>
+      <p class="statement__quote">{{ c.closing }}</p>
+      <div class="flex mt-5">
+        <a class="btn btn--primary" href="{{ url_for('comparison') }}">Review the evidence <span class="btn__arrow" aria-hidden="true">→</span></a>
+        <a class="btn btn--ghost" href="{{ url_for('journey') }}">See the research journey</a>
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}

@@ -1,0 +1,338 @@
+{
+  "page": {
+    "eyebrow": "04 · Data",
+    "title": "From public datasets to a regional graph",
+    "lead": "The study combines three years of sub-district PGI reports with Census 2011 geography and tables, Mission Antyodaya village indicators, terrain, vegetation, satellite and governance data. This page walks through every step: what each source contributes, how units are linked across changing boundaries, how features and targets are built, how the graph is constructed — and what had to be excluded."
+  },
+  "pipeline": [
+    {
+      "icon": "database",
+      "title": "Source data",
+      "body": "PGI 2021–23 and 12 supporting files"
+    },
+    {
+      "icon": "link",
+      "title": "Crosswalk",
+      "body": "PGI units → Census 2011 sub-districts"
+    },
+    {
+      "icon": "filter",
+      "title": "Features",
+      "body": "647 target-free features, 11 groups"
+    },
+    {
+      "icon": "target",
+      "title": "Targets",
+      "body": "Overall PGI z-score + 6 categories"
+    },
+    {
+      "icon": "network",
+      "title": "Graph",
+      "body": "24,057 nodes · 832,182 edges · 8 relations"
+    },
+    {
+      "icon": "cpu",
+      "title": "Models",
+      "body": "Ridge, MLP and two hybrid GNNs"
+    }
+  ],
+  "sources": {
+    "title": "1 · Data sources",
+    "lead": "All files were read from the original dataset folder (kept in the project archive, not served by this website).",
+    "rows": [
+      {
+        "file": "final_pgi_nl_{2021,2022,2023}_logic_filled.csv",
+        "provides": "PGI overall and six category scores, grade, and a sub-district night-light value",
+        "role": "Targets; night-light feature"
+      },
+      {
+        "file": "updated_new_subdistrict_pgi_report_{year}.csv",
+        "provides": "Schools, students, government/private split and social composition per PGI unit",
+        "role": "School-scale features; caste shares kept for audit only"
+      },
+      {
+        "file": "shrug-pc11subdist-poly-shp/",
+        "provides": "SHRUG Census 2011 sub-district polygons",
+        "role": "Geometry: contiguity, distances, kNN, borders"
+      },
+      {
+        "file": "pc11_vd_clean_pc11subdist.csv",
+        "provides": "Census 2011 Village Directory aggregated to sub-districts (amenities, distances to towns)",
+        "role": "Infrastructure, services, demography"
+      },
+      {
+        "file": "subdist_pc11_pop_area_key.csv",
+        "provides": "Census 2011 population and area",
+        "role": "Demography and density"
+      },
+      {
+        "file": "antyodaya_pc11subdist.csv",
+        "provides": "Mission Antyodaya village indicators aggregated to sub-districts",
+        "role": "Schools, health & nutrition, services, livelihoods, governance"
+      },
+      {
+        "file": "elevation_pc11subdist.csv · tri_pc11subdist.csv",
+        "provides": "Elevation and terrain ruggedness",
+        "role": "Terrain & remoteness"
+      },
+      {
+        "file": "vcf_pc11subdist.csv",
+        "provides": "Vegetation continuous fields (tree cover) and change",
+        "role": "Environment"
+      },
+      {
+        "file": "Subdistrict_aggregate_V2__1_.csv",
+        "provides": "Satellite-derived atmospheric and environmental aggregates (annual and quarterly)",
+        "role": "Environment & climate; satellite availability flag"
+      },
+      {
+        "file": "scheduled_areas_by_subdistrict_india.csv",
+        "provides": "Fifth / Sixth Schedule and PESA status",
+        "role": "Federal & institutional features; governance-regime relation"
+      },
+      {
+        "file": "india_subdistrict_interstate_boundary.csv",
+        "provides": "Whether a sub-district touches a state border; number of neighbouring states",
+        "role": "Federal & institutional; cross-state context"
+      },
+      {
+        "file": "manual_overrides.csv",
+        "provides": "Documented renamed or bifurcated districts (e.g. Kangpokpi → Senapati, Phalodi → Jodhpur)",
+        "role": "Crosswalk corrections"
+      }
+    ]
+  },
+  "pgi": {
+    "title": "2 · The original PGI dataset",
+    "body": [
+      "Each PGI row describes one sub-district or block in one year: state, district and unit name, number of blocks and schools, six category scores, the overall score and a grade, plus school and student counts by management type and social composition.",
+      "The six categories follow the PGI-District framework: Outcomes (cat1), Effective Classroom Transaction (cat2), Infrastructure, Facilities & Student Entitlements (cat3), School Safety & Child Protection (cat4), Digital Learning (cat5) and Governance Process (cat6).",
+      "Score levels shift between years — the eligible mean is about 343 in 2021, 266 in 2022 and 279 in 2023 — so raw scores are not comparable across years. This is why the target is standardised within each year."
+    ]
+  },
+  "geo": {
+    "title": "3 · Geography and administration",
+    "body": [
+      "The geographic reference is the Census 2011 (PC11) sub-district, using SHRUG polygons. PGI, however, reports on current administrative units, many of which did not exist in 2011.",
+      "Each PGI unit receives the geometry of the finest level it could be linked to: its own sub-district polygon (levels 1–2), its parent district (level 3) or its state (level 4). Distances are computed in the projected EPSG:7755 coordinate system.",
+      "Census identifiers are used only to join tables and locate geometries — never as model inputs."
+    ]
+  },
+  "crosswalk": {
+    "title": "4 · Data linking and the hierarchical crosswalk",
+    "lead": "Names are normalised and matched from the most precise level downwards. The chosen level, match score and method are recorded for every unit, so exact links can be told apart from fuzzy matches and fallbacks.",
+    "levels": [
+      {
+        "level": "L1",
+        "name": "Exact sub-district",
+        "how": "Exact state + district + sub-district match, a documented override, or a district match (fuzzy ≥ 90) followed by a sub-district match within it (fuzzy ≥ 85)."
+      },
+      {
+        "level": "L2",
+        "name": "Fuzzy sub-district",
+        "how": "Sub-district name matched within the state (fuzzy ≥ 88), ties resolved by district similarity."
+      },
+      {
+        "level": "L3",
+        "name": "Parent district",
+        "how": "District matched (fuzzy ≥ 85) or set by a manual parent override; the unit inherits the district's geometry."
+      },
+      {
+        "level": "L4",
+        "name": "State only",
+        "how": "No reliable lower-level match; the unit is located at state level."
+      }
+    ],
+    "special": "Post-2011 states are remapped to their 2011 equivalents before matching: Telangana → Andhra Pradesh, Ladakh → Jammu & Kashmir, and Dadra & Nagar Haveli and Daman & Diu → the two former union territories. A verification gate confirms none of these is left entirely at state level."
+  },
+  "target": {
+    "title": "5 · Target variable",
+    "body": [
+      "The prediction target is the overall PGI score, z-scored within each year using the mean and standard deviation of eligible units. This removes the year-to-year shift in score levels while keeping each unit's relative position.",
+      "For 2023 the conversion back to the PGI scale is score = 43.9922 × z + 279.3358 (eligible mean 279.3358, standard deviation 43.9922). All rankings on this site use this conversion.",
+      "The six category scores are standardised the same way and used as auxiliary targets for 2021–2022 eligible rows. They supervise the neural models during training but are never inputs.",
+      "Category scores, grades, government/private average scores, caste-composition percentages and raw identifiers are excluded from the features to prevent target leakage. Caste composition is retained only for the fairness audit."
+    ]
+  },
+  "features": {
+    "title": "6 · Feature engineering",
+    "body": [
+      "Candidate features from every source are joined to each unit-year through the crosswalk. Count variables are log-transformed or converted to ratios (e.g. students per school, households per area), and missing-value indicators record where a source had no data.",
+      "Features are filtered without looking at the target: columns with more than 60% missing values, near-zero variance (< 1e-6) or near-duplicate correlation (|ρ| > 0.97) are dropped. 647 features remain.",
+      "A data-quality group makes linkage precision and satellite availability explicit, so models can learn that some inputs are less reliable — and so audits can check whether they do.",
+      "Imputation and scaling are fitted inside each training fold and applied to held-out units, so no held-out information leaks into preprocessing."
+    ]
+  },
+  "feature_notes": {
+    "1_scale_school_comp": {
+      "what": "Number of blocks, schools and students; government vs private shares; students per school.",
+      "why": "Scale and management mix shape how resources are spread and how school systems operate."
+    },
+    "2_school_infra_learning": {
+      "what": "Availability of primary, middle and secondary schools, school electricity, computers, playgrounds, drinking water, mid-day meals, children not attending school.",
+      "why": "Direct indicators of learning conditions and access."
+    },
+    "3_health_nutrition": {
+      "what": "Anganwadi and early-childhood provision, child and maternal health indicators, anaemia, underweight children, health-scheme coverage.",
+      "why": "Early-childhood health and nutrition are closely tied to readiness to learn."
+    },
+    "4_basic_services_conn": {
+      "what": "Piped water, all-weather roads, public transport, electricity, banking and ATMs, post offices, telephone and broadband availability.",
+      "why": "Connectivity and basic services affect teacher deployment, attendance and digital learning."
+    },
+    "5_economy_livelihood": {
+      "what": "Farm and non-farm livelihoods, cultivable and sown area, agricultural infrastructure, markets and mandis, self-help groups.",
+      "why": "Household economic conditions influence enrolment, attendance and child labour."
+    },
+    "6_governance_capacity": {
+      "what": "Panchayat buildings, public information boards, libraries, welfare-scheme coverage, elected representatives and their training.",
+      "why": "Local institutional capacity shapes how education programmes are delivered."
+    },
+    "7_demography_size": {
+      "what": "Population, area, density, households, household size, male and female population shares.",
+      "why": "Size and density affect school catchments and service costs."
+    },
+    "8_terrain_remoteness": {
+      "what": "Elevation, terrain ruggedness, distance to the district centroid and to the nearest state border.",
+      "why": "Remoteness and difficult terrain raise the cost of reaching schools."
+    },
+    "9_environment_climate": {
+      "what": "Tree cover and its change, satellite atmospheric measures and night lights (annual and quarterly summaries), and the PGI sub-district night-light value.",
+      "why": "Proxies for development, urbanisation and environmental conditions where survey data are thin."
+    },
+    "10_federal_institutional": {
+      "what": "Fifth/Sixth Schedule and PESA status, interstate-border flags, state indicators.",
+      "why": "Constitutional and state-level arrangements shape education governance."
+    },
+    "11_data_quality": {
+      "what": "Crosswalk level and score, geographic precision, satellite availability, missingness indicators.",
+      "why": "Makes data reliability visible to the model and to the audits."
+    }
+  },
+  "graph_overview": {
+    "title": "8 · Graph construction",
+    "body": "Each unit-year becomes a node carrying its 647 features. District and state hub nodes are added for each year, and eight relation types connect the nodes. Relations are built from geometry, administration, feature similarity and time — never from the target. Every relation stores two edge attributes, and degree caps keep any single node from dominating message passing (maximum unit degree 150)."
+  },
+  "nodes": {
+    "title": "9 · Graph nodes",
+    "body": [
+      "21,696 unit-year nodes: 7,223 in 2021, 7,223 in 2022 and 7,250 in 2023. Each year is a separate node, so the same block appears three times — linked by the temporal relation.",
+      "2,259 district hubs and 102 state hubs (one per district or state per year). Hubs summarise their members' features and give the network a short path between units in the same district or state. Hubs are never labelled and never scored.",
+      "In total 24,057 nodes form one connected component with no isolated unit nodes."
+    ]
+  },
+  "relations_intro": "The eight relations encode different kinds of regional connection. The largest overlap between any two relations' edge sets is a Jaccard index of 0.4331, so they are not copies of one another. Homophily (the rank correlation between a node's score and its neighbours' mean score) is a descriptive check only — it was not used to build or tune the graph.",
+  "relations": {
+    "R1_Contiguity": {
+      "kind": "geographic",
+      "file": "r1_contiguity.svg",
+      "what": "Connects units whose polygons share a border (or the same polygon for co-located blocks), within a year.",
+      "how": "Polygon contact from SHRUG geometry; capped at 16 neighbours per unit, nearest centroids first. Edge attributes: shared-border length and centroid distance (km). A sample check confirmed 100% of edges touch.",
+      "why": "Neighbouring blocks share roads, markets, terrain and often teachers — the most direct form of regional spill-over."
+    },
+    "R2_Spatial_kNN": {
+      "kind": "geographic",
+      "file": "r2_spatial_knn.svg",
+      "what": "Connects each unit to its 8 nearest units by great-circle distance within the same year.",
+      "how": "Haversine BallTree on unit locations; at most 2 neighbours per shared location so each node sees at least 4 distinct places. Attributes: distance (km) and 1/(1+d). Mean edge length 24.5 km.",
+      "why": "Captures proximity where borders are irregular or polygons are coarse (district- or state-level links)."
+    },
+    "R3_Admin_Hierarchy": {
+      "kind": "administrative",
+      "file": "r3_admin_hierarchy.svg",
+      "what": "Connects every unit to its district hub and every district hub to its state hub, in both directions.",
+      "how": "One district hub per (year, state, district) and one state hub per (year, state). Attributes mark unit–district [1, 0] or district–state [0, 1] links.",
+      "why": "Education is administered through districts and states: budgets, officers, programmes and policy flow down this hierarchy."
+    },
+    "R4_Cross_State": {
+      "kind": "geographic",
+      "file": "r4_cross_state.svg",
+      "what": "Contiguity or nearest-neighbour links whose two ends lie in different states.",
+      "how": "The cross-state subset of R1 ∪ R2, capped at 16. Attributes: shared-border length and number of neighbouring states. Spans 33 states/UTs; 100% of edges cross a state line.",
+      "why": "Border regions share geography and economies but sit under different state education systems — a natural contrast."
+    },
+    "R5_Infra_Sim": {
+      "kind": "similarity",
+      "file": "r5_infra_similarity.svg",
+      "what": "Connects units with similar infrastructure and service profiles anywhere in the country, excluding same-district pairs.",
+      "how": "Cosine similarity on standardised groups 2–6 (school infrastructure, health, services, economy, governance), top-8 per unit within a year; in-degree ≤ 8, out-degree ≤ 24. Mean similarity 0.683 vs 0.003 for random pairs. Mean distance 126 km.",
+      "why": "Regions facing similar constraints may respond alike, even when far apart — a basis for peer comparison."
+    },
+    "R6_Terrain_Climate_Sim": {
+      "kind": "similarity",
+      "file": "r6_terrain_climate.svg",
+      "what": "Connects units with similar terrain, remoteness and environmental conditions.",
+      "how": "Cosine similarity on groups 8–9, top-8 per unit within a year, with the same degree caps as R5. Mean distance 60 km.",
+      "why": "Hilly, forested or remote areas share practical barriers to schooling regardless of administrative boundaries."
+    },
+    "R7_Governance_Regime": {
+      "kind": "administrative",
+      "file": "r7_governance.svg",
+      "what": "Connects Scheduled Area or PESA units to units with the same status in the same or a touching district.",
+      "how": "Status codes: Fifth Schedule, Sixth Schedule, PESA-defined. Only scheduled/PESA units are linked (to avoid huge cliques), up to 8 nearest. Attributes: status code and a same-state flag.",
+      "why": "Special constitutional arrangements for tribal areas change how schools and local bodies are governed."
+    },
+    "R8_Temporal": {
+      "kind": "temporal",
+      "file": "r8_temporal.svg",
+      "what": "Connects the same unit across consecutive years (2021↔2022, 2022↔2023).",
+      "how": "Matched by normalised unit key; bidirectional, with a +1/−1 direction attribute.",
+      "why": "Education systems change gradually; a unit's earlier years are informative context for the next."
+    }
+  },
+  "exclusions": {
+    "title": "11 · Exclusions and data-quality issues",
+    "items": [
+      {
+        "title": "2023 district-broadcast rows",
+        "body": "In 2023, 4,939 unit rows belong to districts where every unit reports the identical score — a district value copied to its blocks. These rows are excluded from training loss and evaluation (16,757 eligible rows remain: 7,223 + 7,223 + 2,311) but still receive predictions."
+      },
+      {
+        "title": "Partial repetition in eligible 2023 rows",
+        "body": "The broadcast rule only removes districts where all units share one score. Among the 2,311 eligible 2023 rows, most still share their exact score with another unit in the same district. 2023 sub-district comparisons are therefore approximate (figures below)."
+      },
+      {
+        "title": "Coarse geographic links",
+        "body": "Units linked at district (L3) or state (L4) level inherit coarse geometry, which weakens contiguity and distance relations for them. Co-located blocks may share one polygon."
+      },
+      {
+        "title": "Satellite gaps",
+        "body": "Many units have no satellite record. A data-quality flag records this; the fairness audit and priority-list diagnostics show the models partly respond to it."
+      },
+      {
+        "title": "Placeholder geometry",
+        "body": "Placeholder polygons are excluded from direct contiguity but remain available to administrative dissolves, and ambiguous local codes are resolved with the full state–district–sub-district key."
+      },
+      {
+        "title": "Sensitive attributes",
+        "body": "Caste-composition shares are excluded from model inputs and kept for audit only. A sensitivity run adding them slightly worsened accuracy (RMSE 0.4556 vs 0.4473) and increased flagged subgroups (41 vs 40)."
+      }
+    ]
+  },
+  "why_graph": {
+    "title": "12 · Why a graph representation is useful",
+    "points": [
+      {
+        "icon": "map",
+        "title": "Context beyond the row",
+        "body": "A region's neighbours, district and state, and its own past carry information that a single row of features cannot hold."
+      },
+      {
+        "icon": "network",
+        "title": "Several kinds of closeness",
+        "body": "Geographic, administrative, similarity-based and temporal connections each describe a different way regions may influence or resemble one another."
+      },
+      {
+        "icon": "layers",
+        "title": "Borrowing strength",
+        "body": "Where a unit's own data are sparse or coarse, connected units may supply useful context — a hypothesis the experiments can test."
+      },
+      {
+        "icon": "eye",
+        "title": "Inspectable structure",
+        "body": "Relations are stored separately with their attributes, so reviewers can audit exactly which regions are connected and why."
+      }
+    ],
+    "caveat": "High homophily shows that connected regions have similar scores; it is not evidence that one region causes another's outcome, and it does not by itself guarantee better predictions. Model utility is measured separately, out-of-fold, with ablations and a random-graph control."
+  }
+}

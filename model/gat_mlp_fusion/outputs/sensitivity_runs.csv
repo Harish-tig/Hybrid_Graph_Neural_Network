@@ -1,0 +1,4 @@
+variant,rmse_z,spearman_z,flagged_subgroups
+base_no_caste_with_state,0.4473463727943303,0.8875359611820901,40
+plus_caste_features,0.4556136264977466,0.8834490667813353,41
+no_state_onehot,0.4665609715071955,0.8776931474929305,43

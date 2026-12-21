@@ -1,0 +1,68 @@
+{% extends "base.html" %}
+{% from "components/cards.html" import page_header, section_head, info_card, callout, diagram with context %}
+{% block title %}Proposed Architecture{% endblock %}
+
+{% block content %}
+{% set c = content %}
+{{ page_header(c.page.eyebrow, c.page.title, c.page.lead) }}
+
+<section class="section">
+  <div class="container">
+    {{ diagram('architecture/hybrid_framework.svg', 'Hybrid framework: feature branch and graph branch fused before prediction', 'General hybrid framework: a feature branch and a graph branch, fused before the prediction heads.', concept=True) }}
+    <p class="muted mt-4 reveal">{{ c.general_vs_impl }}</p>
+  </div>
+</section>
+
+<section class="section">
+  <div class="container">
+    {{ section_head('Framework', 'Seven stages') }}
+    <div class="steps steps--4">
+      {% for s in c.stages %}<div class="step reveal"><h4>{{ s.title }}</h4><p>{{ s.body }}</p></div>{% endfor %}
+    </div>
+  </div>
+</section>
+
+<section class="section">
+  <div class="container">
+    {{ section_head('Rationale', 'Why a hybrid design') }}
+    <div class="grid grid-3">
+      {% for p in c.why_hybrid %}{{ info_card(p.title, p.body, p.icon) }}{% endfor %}
+    </div>
+  </div>
+</section>
+
+<section class="section">
+  <div class="container">
+    {{ section_head('Implementations', 'Two ways to build the graph branch', 'Both are evaluated with the same inputs, folds and seeds as the baselines.') }}
+    <div class="table-wrap reveal">
+      <table class="data-table table-stack">
+        <thead><tr>{% for h in c.impl_table.head %}<th scope="col">{{ h }}</th>{% endfor %}</tr></thead>
+        <tbody>
+          {% for r in c.impl_table.rows %}
+          <tr><th scope="row">{{ r[0] }}</th><td data-label="{{ c.impl_table.head[1] }}">{{ r[1] }}</td><td data-label="{{ c.impl_table.head[2] }}">{{ r[2] }}</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    <div class="grid grid-2 mt-6">
+      {{ diagram('models/gat_mlp_fusion.svg', 'GAT_MLP_Fusion architecture', 'GAT_MLP_Fusion: gated fusion of attention and MLP branches.', concept=True) }}
+      {{ diagram('models/graphsage_mlp.svg', 'GraphSage_MLP architecture', 'GraphSage_MLP: concatenation of aggregation and MLP branches.', concept=True) }}
+    </div>
+    <p class="mt-4 reveal"><a href="{{ url_for('details') }}">Layer-by-layer details of all four models →</a></p>
+  </div>
+</section>
+
+<section class="section">
+  <div class="container">
+    {{ section_head('Evaluation', c.protocol.title) }}
+    <div class="card card--flat reveal">
+      <dl class="spec">{% for it in c.protocol['items'] %}<dt>{{ it.k }}</dt><dd>{{ it.v }}</dd>{% endfor %}</dl>
+    </div>
+    <div class="mt-6">
+    {% call callout('caveat', 'A prototype, not a deployed system') %}
+      <p>This framework produces estimates for human review. It does not allocate resources or make policy decisions, and the website shows only saved outputs — no model is run here.</p>
+    {% endcall %}
+    </div>
+  </div>
+</section>
+{% endblock %}

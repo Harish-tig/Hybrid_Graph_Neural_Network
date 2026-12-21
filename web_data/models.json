@@ -1,0 +1,45 @@
+{
+  "page": {
+    "eyebrow": "02 · Try Model",
+    "title": "Explore saved 2023 predictions",
+    "lead": "Choose a model, how many sub-districts to show, and whether to see the highest or lowest predicted scores. Results are read from each model's saved V4 out-of-fold predictions — nothing is computed live.",
+    "how_title": "What you are looking at",
+    "how": [
+      "Every 2023 eligible sub-district/block (2,311 units) received an out-of-fold prediction during V4 cross-validation: the unit was in a held-out fold, so its own score was never used to train the model that predicted it.",
+      "Predictions were made on a per-year z-scale and converted to the original PGI scale with score = 43.9922 × z + 279.3358 (the 2023 eligible mean and standard deviation).",
+      "Best = highest predicted score; Worst = lowest predicted score. Difference = predicted − actual. Units marked “no sat” have no satellite record in the source data."
+    ],
+    "caveat_title": "Read rankings with care",
+    "caveat": "A low predicted score is a prompt for human review, not a verdict on a community. The worst-ranked lists are dominated by units with missing satellite data, many 2023 scores repeat within a district, and the predicted and observed bottom-50 lists overlap only partially. Field verification is required before any action."
+  },
+  "models": {
+    "ridge": {
+      "name": "Ridge",
+      "tag": "Linear baseline",
+      "graph": false,
+      "intro": "A regularised linear model over the 647 regional features. It is the transparent reference point every other model must beat.",
+      "uses": "Own features only"
+    },
+    "mlp": {
+      "name": "MLP",
+      "tag": "Neural, no graph",
+      "graph": false,
+      "intro": "A three-layer neural network (width 192) on the same 647 features, with a main PGI head and six auxiliary category heads. It tests what non-linearity adds without any regional context.",
+      "uses": "Own features only"
+    },
+    "gat_mlp_fusion": {
+      "name": "GAT_MLP_Fusion",
+      "tag": "Hybrid · attention",
+      "graph": true,
+      "intro": "A hybrid model: relational GATv2 attention over eight relation types (four heads, width 64) plus an MLP branch, blended per dimension by a learned sigmoid gate.",
+      "uses": "Own features + 8-relation graph"
+    },
+    "graphsage_mlp": {
+      "name": "GraphSage_MLP",
+      "tag": "Hybrid · aggregation",
+      "graph": true,
+      "intro": "A hybrid model: two relational GraphSAGE layers (width 80) with relation-specific weights and a learned softmax over relations, concatenated with an MLP branch.",
+      "uses": "Own features + 8-relation graph"
+    }
+  }
+}

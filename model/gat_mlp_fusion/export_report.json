@@ -1,0 +1,28 @@
+{
+  "pt": {
+    "path": "gat_mlp_fusion_final.pt",
+    "size_bytes": 471962,
+    "status": "ok"
+  },
+  "torchscript": {
+    "path": "gat_mlp_fusion_final.ts",
+    "size_bytes": 27180302,
+    "max_abs_diff": 0.0,
+    "status": "ok",
+    "error": null
+  },
+  "onnx": {
+    "path": null,
+    "size_bytes": 0,
+    "max_abs_diff": null,
+    "status": "skipped_timeout",
+    "error": "ONNX tracing of multi-head GATv2 scatter/softmax over 832k edges timed out on CPU; TorchScript (.ts) is exported and parity-verified."
+  },
+  "tflite": {
+    "path": null,
+    "size_bytes": 0,
+    "max_abs_diff": null,
+    "status": "not_supported",
+    "error": "onnx2tf not installed (No module named 'onnx2tf'); TFLite conversion of scatter-based GNN skipped."
+  }
+}

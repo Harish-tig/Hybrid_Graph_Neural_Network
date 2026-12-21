@@ -1,0 +1,47 @@
+# ---------------------------------------------------------------- Python
+__pycache__/
+*.py[cod]
+*.pyo
+*.egg-info/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# ---------------------------------------------------------- Environments
+venv/
+.venv/
+.venv-*/
+env/
+.env
+.env.*
+!.env.example
+
+# ------------------------------------------------------------------- IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# -------------------------------------------------------------------- OS
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# ------------------------------------------------------------ Logs, temp
+*.log
+*.tmp
+*.bak
+.cache/
+instance/
+
+# --------------------------------------------------------------- Archive
+# Original data, notebooks, seed checkpoints, exports and intermediate files.
+# Kept locally for reproducibility; not part of the website runtime and too
+# large for GitHub (largest files: 279 MB ONNX export, 275 MB geometry parquet,
+# 82 MB shapefile). See archive/README.md for what it contains.
+archive/
+
+# Large research intermediates, if any are ever copied outside archive/
+*.parquet
+*.onnx
+*.tflite

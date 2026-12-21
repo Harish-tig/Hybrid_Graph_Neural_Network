@@ -1,0 +1,74 @@
+{
+  "description": "Derived from V4 nodes_pgi.parquet and crosswalk_pgi_to_census.csv by scripts/prepare_outputs.py.",
+  "unit_nodes": 21696,
+  "eligible": 16757,
+  "district_broadcast": 4939,
+  "broadcast_districts_2023": 566,
+  "by_year": {
+    "2021": {
+      "unit_nodes": 7223,
+      "eligible": 7223,
+      "district_broadcast": 0,
+      "states": 34,
+      "districts": 748
+    },
+    "2022": {
+      "unit_nodes": 7223,
+      "eligible": 7223,
+      "district_broadcast": 0,
+      "states": 34,
+      "districts": 748
+    },
+    "2023": {
+      "unit_nodes": 7250,
+      "eligible": 2311,
+      "district_broadcast": 4939,
+      "states": 34,
+      "districts": 763
+    }
+  },
+  "broadcast_rule": "district has >= 2 units in a year and exactly one unique overall_score",
+  "label_granularity_eligible": {
+    "2021": {
+      "eligible_rows": 7223,
+      "districts": 748,
+      "distinct_district_score_values": 7197,
+      "rows_sharing_score_within_district": 52,
+      "median_distinct_scores_per_district": 8.0
+    },
+    "2022": {
+      "eligible_rows": 7223,
+      "districts": 748,
+      "distinct_district_score_values": 7217,
+      "rows_sharing_score_within_district": 12,
+      "median_distinct_scores_per_district": 8.0
+    },
+    "2023": {
+      "eligible_rows": 2311,
+      "districts": 197,
+      "distinct_district_score_values": 436,
+      "rows_sharing_score_within_district": 2144,
+      "median_distinct_scores_per_district": 2.0
+    }
+  },
+  "crosswalk": {
+    "unique_pgi_units": 7401,
+    "by_level": {
+      "L1": 4153,
+      "L2": 1048,
+      "L3": 2095,
+      "L4": 105
+    },
+    "pct_level_le_2": 70.27,
+    "pct_level_le_3": 98.58,
+    "methods": {
+      "L1_exact": 3224,
+      "L3_district_fuzzy": 1939,
+      "L2_state_fuzzy_subdist": 1048,
+      "L1b_dist_fuzzy_subdist": 811,
+      "manual_parent": 156,
+      "L1_override_exact": 118,
+      "L4_state_only": 105
+    }
+  }
+}

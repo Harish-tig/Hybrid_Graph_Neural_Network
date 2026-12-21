@@ -1,0 +1,18 @@
+{
+  "worst_50_subdistricts_2023_jaccard": {
+    "GAT_MLP_Fusion_vs_GraphSage_MLP": 0.7857,
+    "GAT_MLP_Fusion_vs_MLP": 0.7544,
+    "GAT_MLP_Fusion_vs_Ridge": 0.4085,
+    "GraphSage_MLP_vs_MLP": 0.8868,
+    "GraphSage_MLP_vs_Ridge": 0.4286,
+    "MLP_vs_Ridge": 0.4085
+  },
+  "bottom_20_districts_2023_jaccard": {
+    "GAT_MLP_Fusion_vs_GraphSage_MLP": 0.7391,
+    "GAT_MLP_Fusion_vs_MLP": 0.6,
+    "GAT_MLP_Fusion_vs_Ridge": 0.8182,
+    "GraphSage_MLP_vs_MLP": 0.6667,
+    "GraphSage_MLP_vs_Ridge": 0.6667,
+    "MLP_vs_Ridge": 0.6
+  }
+}

@@ -1,0 +1,73 @@
+{
+  "page": {
+    "eyebrow": "05 · Model Comparison",
+    "title": "What the experiments show",
+    "lead": "All four models were evaluated on the same out-of-fold predictions for 16,757 eligible unit-years, with district-level bootstrap confidence intervals and paired tests. The hybrid GNNs reach the lowest errors, but the margins over a well-tuned MLP are small — and the honest reading of that result matters as much as the numbers."
+  },
+  "summary": [
+    {"icon": "check", "title": "Graph models are competitive", "body": "GraphSage_MLP and GAT_MLP_Fusion have the lowest overall RMSE and highest R². GraphSage_MLP's RMSE advantage over the MLP is statistically significant."},
+    {"icon": "scale", "title": "Differences are small", "body": "GraphSage_MLP vs MLP is −0.0074 RMSE (z units), about 1.6% of the MLP's error. The two GNNs are statistically indistinguishable, and rank correlation (Spearman) does not differ significantly between GNNs and MLP."},
+    {"icon": "layers", "title": "Non-linearity matters most", "body": "The largest single step is from Ridge to MLP (−0.0182 RMSE, significant for both RMSE and Spearman). Most predictive signal is in each region's own features."},
+    {"icon": "network", "title": "Graph structure adds a little", "body": "In the ablation, real relations lower GAT RMSE from 0.4580 to about 0.448–0.455, while a random graph gives 0.4577. The gain is small, but it comes from the real relationships, not from extra capacity."}
+  ],
+  "metrics": {
+    "rmse_z": {"label": "RMSE (z)", "better": "lower", "desc": "Root mean squared error on the within-year z-score, over all eligible unit-years. Lower is better."},
+    "mae_z": {"label": "MAE (z)", "better": "lower", "desc": "Mean absolute error in z units — less sensitive to a few large errors than RMSE."},
+    "r2_z": {"label": "R²", "better": "higher", "desc": "Share of variance in the z-score explained by the predictions."},
+    "spearman_z": {"label": "Spearman ρ", "better": "higher", "desc": "Rank correlation between predicted and observed scores — how well the model orders units."},
+    "rmse_orig": {"label": "RMSE (PGI points)", "better": "lower", "desc": "RMSE after converting back to the original PGI scale of each year."},
+    "p_at_100_2023": {"label": "P@100 (2023)", "better": "higher", "desc": "Share of the predicted 100 lowest-scoring 2023 units that are also among the observed 100 lowest. Ties in 2023 scores make this metric noisy."},
+    "dist_p_at_20_2023": {"label": "District P@20 (2023)", "better": "higher", "desc": "The same idea at district level: overlap between predicted and observed bottom-20 districts, using school-weighted district means over all 2023 units (763 districts, district-broadcast rows included — a district-level label is valid at district level)."},
+    "conformal_coverage": {"label": "90% interval coverage", "better": "target", "desc": "Share of observed scores inside the split-conformal 90% prediction interval. Close to 0.90 is ideal."}
+  },
+  "ci_note": "Intervals are 95% district-level bootstrap intervals (1,000 resamples). Overlapping intervals between two models do not by themselves decide significance — the paired test below compares models on identical resamples.",
+  "paired": {
+    "title": "Paired bootstrap differences",
+    "lead": "Each row is model A minus model B on the same 1,000 district resamples. For RMSE a negative value favours A. A difference is called significant only if its 95% interval excludes zero.",
+    "highlight": [
+      {"pair": "GraphSage_MLP − MLP", "value": "−0.0074", "ci": "[−0.0116, −0.0034]", "verdict": "Significant RMSE reduction; Spearman difference not significant."},
+      {"pair": "GAT_MLP_Fusion − GraphSage_MLP", "value": "+0.0013", "ci": "[−0.0042, 0.0069]", "verdict": "Not significant — the two GNNs are statistically tied."},
+      {"pair": "MLP − Ridge", "value": "−0.0182", "ci": "[−0.0294, −0.0063]", "verdict": "Significant for both RMSE and Spearman."}
+    ]
+  },
+  "ablation": {
+    "title": "Graph ablation and random-graph control",
+    "lead": "GAT_MLP_Fusion was retrained (5 folds × 2 seeds) with relations added step by step, and once with a random graph that keeps the same degree sequence.",
+    "caption": "The graph gain is small. The random-graph control gives no gain.",
+    "reading": [
+      "Adding geographic relations (R1+R2) and the administrative hierarchy (R3) lowers RMSE from 0.4580 to 0.4482 — the best configuration in the ablation.",
+      "Adding further relations does not improve on +R3: the full graph reaches 0.4544. Under this protocol the extra relations neither help nor clearly harm.",
+      "The random graph (0.4577) is essentially equal to no graph (0.4580): the improvement is linked to meaningful structure rather than to the extra parameters of the graph branch.",
+      "Ablation runs use 2 seeds per fold rather than 5, so their absolute values differ slightly from the main results; differences between steps are of similar size to seed noise and should be read as indicative."
+    ]
+  },
+  "relation_weights": {
+    "title": "Learned relation weights",
+    "body": "Both GNNs learn a weight for each relation. All weights stay close to the uniform value 1/8 = 0.125 (GraphSage 0.120–0.130, GAT 0.124–0.126). The models did not single out any relation as dominant, so these weights should not be read as a ranking of which connections matter."
+  },
+  "fairness": {
+    "title": "Fairness and subgroup audit",
+    "lead": "Errors and selection rates were compared across 59 groups: states and UTs, scheduled-area status, SC/ST/OBC share tertiles, school-management mix, night-light level, border status, crosswalk link level and satellite availability.",
+    "reading": [
+      "About 40 groups are flagged for every model, Ridge included. Almost all flags are selection-rate flags: a group's share in a model's bottom list is more than 1.5× (or less than 1/1.5×) its share of all units.",
+      "Selection-rate flags partly reflect real differences in observed scores between states and groups, so a flag is a prompt for review, not proof of bias.",
+      "Mean-error (bias) flags above 0.25 SD occur only in very small groups (Goa n = 26, Lakshadweep n = 10, an 'Unknown' schedule status n = 8; and Manipur n = 165 for the MLP).",
+      "Graph models are not fairer or less fair than the baselines in aggregate: flag counts are 40–42 for every model."
+    ],
+    "png_note": "The fairness_chart.png produced by V4 is shown for completeness. Its signed-error panel appears to be misaligned with its group labels, so the tables on this page are built directly from the per-group CSV instead."
+  },
+  "priority": {
+    "title": "Priority-list behaviour (2023)",
+    "lead": "When predictions are used to list the lowest-scoring units, the list is shaped by data availability as much as by education outcomes.",
+    "reading": [
+      "74% of GraphSage_MLP's predicted worst-50 units have no satellite record, compared with 52% of the observed bottom 50 and 46% of all eligible 2023 units. MLP (82%) and GAT (80%) show the same pattern; Ridge (50%) does not.",
+      "Only about 15 of GraphSage_MLP's predicted worst 50 are in the observed bottom 50 (11–17 across models).",
+      "The observed bottom 50 is itself fragile: 11 units are tied at the cutoff score of 219.48, and most eligible 2023 units share their exact score with another unit of the same district.",
+      "The predicted worst lists of the two GNNs overlap strongly (Jaccard 0.79), while Ridge's list differs substantially from the MLP's (Jaccard 0.41)."
+    ]
+  },
+  "sensitivity": {
+    "title": "Sensitivity checks",
+    "body": "Removing state indicators worsens GAT RMSE (0.4666 vs 0.4473) and raises flagged groups (43 vs 40). Adding caste-composition features also worsens RMSE (0.4556) and raises flagged groups (41). The base configuration, without caste features, is kept."
+  }
+}

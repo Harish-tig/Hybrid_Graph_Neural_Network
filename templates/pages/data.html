@@ -1,0 +1,255 @@
+{% extends "base.html" %}
+{% from "components/cards.html" import page_header, section_head, stat, info_card, callout, data_figure, diagram with context %}
+{% from "components/icons.html" import icon %}
+{% block title %}Data{% endblock %}
+
+{% block content %}
+{% set c = content %}
+{% set s = store.graph.summary %}
+{% set cw = s.crosswalk or {} %}
+{% set t = store.graph.tests %}
+{{ page_header(c.page.eyebrow, c.page.title, c.page.lead, 'architecture/table_to_graph.svg', chips=[
+  {'text': 'PGI 2021–2023'}, {'text': 'Census 2011 geography'}, {'text': 'Raw data not served by this site'}]) }}
+
+{# Overview pipeline #}
+<section class="section section--tight">
+  <div class="container">
+    <ol class="pipeline reveal" aria-label="Data pipeline">
+      {% for p in c.pipeline %}
+      <li class="pipeline__step">
+        <span class="card__icon">{{ icon(p.icon) }}</span>
+        <strong>{{ p.title }}</strong>
+        <span>{{ p.body }}</span>
+      </li>
+      {% endfor %}
+    </ol>
+  </div>
+</section>
+
+{# 1 Sources #}
+<section class="section" id="sources">
+  <div class="container">
+    {{ section_head('Data', c.sources.title, c.sources.lead) }}
+    <div class="table-wrap reveal">
+      <table class="data-table table-stack">
+        <thead><tr><th scope="col">File</th><th scope="col">What it provides</th><th scope="col">Used for</th></tr></thead>
+        <tbody>
+          {% for r in c.sources.rows %}
+          <tr><td data-label="File"><code>{{ r.file }}</code></td><td data-label="Provides">{{ r.provides }}</td><td data-label="Used for">{{ r.role }}</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+{# 2 PGI #}
+<section class="section" id="pgi">
+  <div class="container">
+    <div class="split split--top">
+      <div>
+        {{ section_head('Data', c.pgi.title) }}
+        {% for p in c.pgi.body %}<p class="reveal">{{ p }}</p>{% endfor %}
+        <div class="grid grid-3 mt-5">
+          {% for y, v in s.by_year|dictsort %}
+          {{ stat(v.unit_nodes|thousands, y ~ ' units · ' ~ v.eligible|thousands ~ ' eligible') }}
+          {% endfor %}
+        </div>
+      </div>
+      {{ data_figure('pgi_score_dist_by_year.png', 'Distribution of PGI overall scores by year',
+         'Overall PGI score distributions by year. Score levels shift between years, so the target is standardised within each year.') }}
+    </div>
+  </div>
+</section>
+
+{# 3 Geography #}
+<section class="section" id="geography">
+  <div class="container">
+    <div class="split split--top">
+      <div>
+        {{ section_head('Data', c.geo.title) }}
+        {% for p in c.geo.body %}<p class="reveal">{{ p }}</p>{% endfor %}
+      </div>
+      {{ data_figure('map_pgi_2022.png', 'Map of 2022 PGI overall scores by sub-district',
+         'PGI 2022 overall score mapped to Census 2011 sub-district geometry.',
+         'Map artefact: the 105 units linked only at state level (L4) are drawn with their whole-state polygon, which can cover a state’s sub-districts in grey. The underlying data are present — for example Rajasthan has 352, 352 and 374 units in 2021–2023.') }}
+    </div>
+  </div>
+</section>
+
+{# 4 Crosswalk #}
+<section class="section" id="crosswalk">
+  <div class="container">
+    {{ section_head('Data', c.crosswalk.title, c.crosswalk.lead) }}
+    <div class="grid grid-4">
+      {% for lv in c.crosswalk.levels %}
+      <article class="card reveal">
+        <span class="card__kicker">{{ lv.level }} · {{ (cw.by_level or {}).get(lv.level, 0)|thousands }} units</span>
+        <h3>{{ lv.name }}</h3>
+        <p>{{ lv.how }}</p>
+      </article>
+      {% endfor %}
+    </div>
+    <div class="split split--top mt-6">
+      <div class="stack">
+        <div class="grid grid-2">
+          {{ stat(cw.pct_level_le_3|fmt(2) ~ '%', 'of ' ~ cw.unique_pgi_units|thousands ~ ' PGI units linked at district level or better (L1–L3)', 'results/graph/data_summary.json', accent=True) }}
+          {{ stat(cw.pct_level_le_2|fmt(2) ~ '%', 'linked at sub-district level (L1–L2)', 'results/graph/data_summary.json') }}
+        </div>
+        <div class="table-wrap reveal">
+          <table class="data-table">
+            <caption>Matching method counts · source: crosswalk_pgi_to_census.csv via data_summary.json</caption>
+            <thead><tr><th scope="col">Method</th><th scope="col" class="n">Units</th></tr></thead>
+            <tbody>
+              {% for k, v in (cw.methods or {})|dictsort(by='value', reverse=True) %}
+              <tr><td><code>{{ k }}</code></td><td class="n">{{ v|thousands }}</td></tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+        {% call callout('info', 'State remapping') %}<p>{{ c.crosswalk.special }}</p>{% endcall %}
+      </div>
+      {{ data_figure('map_link_coverage.png', 'Map of crosswalk link level by sub-district',
+         'Crosswalk link level per unit (L1 exact … L4 state only).',
+         'Large single-colour areas are the state-level (L4) polygons drawn over a state; they represent 105 units, not whole states.') }}
+    </div>
+  </div>
+</section>
+
+{# 5 Target #}
+<section class="section" id="target">
+  <div class="container container--narrow">
+    {{ section_head('Data', c.target.title) }}
+    {% for p in c.target.body %}<p class="reveal">{{ p }}</p>{% endfor %}
+    <div class="formula reveal" aria-label="Conversion formula">score<sub>2023</sub> = 43.9922 × z + 279.3358</div>
+  </div>
+</section>
+
+{# 6 Features #}
+<section class="section" id="features">
+  <div class="container">
+    <div class="split split--top">
+      <div>
+        {{ section_head('Data', c.features.title) }}
+        {% for p in c.features.body %}<p class="reveal">{{ p }}</p>{% endfor %}
+      </div>
+      {{ data_figure('feature_group_counts.png', 'Number of features per feature group', 'Features retained per group after filtering.') }}
+    </div>
+  </div>
+</section>
+
+{# 7 Feature groups explorer #}
+<section class="section" id="feature-groups">
+  <div class="container">
+    {{ section_head('Data', '7 · Feature groups', 'Select a group to see what it measures, why it may matter for education, its source files and example features. Counts and names come from the V4 feature manifest.') }}
+    <div class="fg-explorer reveal" data-feature-explorer
+         data-groups='{{ store.graph.feature_groups|tojson }}' data-notes='{{ c.feature_notes|tojson }}'>
+      <div class="fg-list" data-fg-list role="group" aria-label="Feature groups"></div>
+      <div class="card fg-panel" data-fg-panel aria-live="polite">
+        <noscript>
+          <ul class="mb-0">{% for g in store.graph.feature_groups %}<li><strong>{{ g.label }}</strong> — {{ g.n }} features</li>{% endfor %}</ul>
+        </noscript>
+      </div>
+    </div>
+  </div>
+</section>
+
+{# 8 Graph construction #}
+<section class="section" id="graph-construction">
+  <div class="container">
+    {{ section_head('Data', c.graph_overview.title, c.graph_overview.body) }}
+    <div class="grid grid-2">
+      {{ data_figure('sampled_edge_maps.png', 'Sampled edges of each relation drawn on a map', 'A sample of edges from each relation drawn on the map.') }}
+      {{ data_figure('degree_histogram.png', 'Histogram of node degrees', 'Node degree distribution. Degree caps keep the maximum unit degree at ' ~ (t.max_unit_degree or 150) ~ '.') }}
+    </div>
+  </div>
+</section>
+
+{# 9 Nodes #}
+<section class="section" id="nodes">
+  <div class="container">
+    <div class="split split--top">
+      <div>
+        {{ section_head('Data', c.nodes.title) }}
+        {% for p in c.nodes.body %}<p class="reveal">{{ p }}</p>{% endfor %}
+      </div>
+      {{ diagram('architecture/hierarchy.svg', 'Units connected to district hubs, and district hubs to state hubs', 'Units link to district hubs; district hubs link to state hubs.', concept=True) }}
+    </div>
+  </div>
+</section>
+
+{# 10 Relations #}
+<section class="section" id="relations">
+  <div class="container">
+    {{ section_head('Data', '10 · The eight relations', c.relations_intro) }}
+    <div class="tabs" data-relation-filter role="group" aria-label="Filter relations by kind">
+      {% for k, label in [('all','All'), ('geographic','Geographic'), ('administrative','Administrative'), ('similarity','Similarity'), ('temporal','Temporal')] %}
+      <button type="button" class="tab" data-kind="{{ k }}" aria-pressed="{{ 'true' if k == 'all' else 'false' }}">{{ label }}</button>
+      {% endfor %}
+    </div>
+    <div class="grid grid-2">
+      {% for r in store.graph.relations %}{% set d = c.relations[r.relation] %}
+      <article class="card relation-card reveal" data-relation-kind="{{ d.kind }}" id="{{ r.code|lower }}">
+        <div class="relation-card__art">{{ svg('architecture/relations/' ~ d.file, '', r.label ~ ' relation (conceptual)') }}</div>
+        <div>
+          <div class="relation-card__head">
+            <h3 class="mb-0">{{ r.label }}</h3>
+            <span class="relation-card__code">{{ r.code }}</span>
+          </div>
+          <div class="relation-card__stats">
+            <span class="chip">{{ d.kind|capitalize }}</span>
+            <span class="chip">{{ r.n_edges|thousands }} edges</span>
+            <span class="chip">homophily {{ r.homophily_spearman|fmt(3) if r.homophily_spearman is not none else 'n/a (hubs unlabelled)' }}</span>
+          </div>
+          <p><strong>What it connects.</strong> {{ d.what }}</p>
+          <p class="mb-0"><strong>How it is built.</strong> {{ d.how }}</p>
+          <p class="why"><b>Why it may matter:</b> {{ d.why }}</p>
+        </div>
+      </article>
+      {% endfor %}
+    </div>
+    <p class="diagram-caption diagram-caption--concept mt-4">Relation diagrams are simplified sketches, not drawn from the data. Edge counts and homophily: results/graph/relation_summary.csv.</p>
+    <div class="grid grid-2 mt-6">
+      {{ data_figure('relation_counts_homophily.png', 'Edge counts and homophily by relation', 'Edge counts and homophily per relation (descriptive only; not used to build or tune the graph).') }}
+      {{ data_figure('edge_attr_distributions.png', 'Distributions of edge attributes', 'Distributions of the two edge attributes stored for each relation.') }}
+    </div>
+  </div>
+</section>
+
+{# 11 Exclusions #}
+<section class="section" id="exclusions">
+  <div class="container">
+    {{ section_head('Data', c.exclusions.title) }}
+    <div class="grid grid-3">
+      {% for e in c.exclusions['items'] %}
+      <article class="card reveal"><h3>{{ e.title }}</h3><p>{{ e.body }}</p></article>
+      {% endfor %}
+    </div>
+    {% set lg = s.label_granularity_eligible or {} %}
+    <div class="table-wrap mt-6 reveal">
+      <table class="data-table">
+        <caption>Label granularity among eligible rows · {{ s.district_broadcast|thousands }} broadcast rows excluded in 2023 ({{ s.broadcast_districts_2023 }} districts) · source: results/graph/data_summary.json</caption>
+        <thead><tr><th scope="col">Year</th><th scope="col" class="n">Eligible rows</th><th scope="col" class="n">Districts</th><th scope="col" class="n">Distinct district–score values</th><th scope="col" class="n">Rows sharing a score in district</th><th scope="col" class="n">Median distinct scores / district</th></tr></thead>
+        <tbody>
+          {% for y, v in lg|dictsort %}
+          <tr{% if y == '2023' %} class="is-warn"{% endif %}><th scope="row">{{ y }}</th><td class="n">{{ v.eligible_rows|thousands }}</td><td class="n">{{ v.districts|thousands }}</td><td class="n">{{ v.distinct_district_score_values|thousands }}</td><td class="n">{{ v.rows_sharing_score_within_district|thousands }}</td><td class="n">{{ v.median_distinct_scores_per_district|fmt(0) }}</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+{# 12 Why graph #}
+<section class="section" id="why-graph">
+  <div class="container">
+    {{ section_head('Data', c.why_graph.title) }}
+    <div class="grid grid-4">
+      {% for p in c.why_graph.points %}{{ info_card(p.title, p.body, p.icon) }}{% endfor %}
+    </div>
+    <div class="mt-6">{% call callout('caveat', 'Similarity is not influence') %}<p>{{ c.why_graph.caveat }}</p>{% endcall %}</div>
+  </div>
+</section>
+{% endblock %}
+
+{% block scripts %}<script src="{{ url_for('static', filename='js/data_visualization.js') }}" defer></script>{% endblock %}

@@ -1,0 +1,12 @@
+{
+  "site": {
+    "title": "PGI Hybrid GNN",
+    "short_title": "PGI · Hybrid GNN",
+    "subtitle": "Regional education research",
+    "description": "Research into hybrid Graph Neural Networks for regional education analysis using India's Performance Grading Index (PGI), 2021–2023. V4 results, saved predictions and honest evaluation.",
+    "footer_summary": "A research communication site for the V4 PGI Hybrid GNN study: how sub-district education indicators, regional relationships and hybrid graph models can support — not replace — human decision-making.",
+    "decision_support": "Decision support only · not automated allocation",
+    "integrity_note": "All results shown on this site come from the authoritative V4 experiment files. Predictions are saved out-of-fold outputs, not live inference.",
+    "source_note": "Results: V4 (authoritative). V3 is superseded and not used as evidence."
+  }
+}

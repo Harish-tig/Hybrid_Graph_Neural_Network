@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% from "components/cards.html" import page_header, section_head, info_card, callout with context %}
+{% block title %}Research Journey{% endblock %}
+
+{% block content %}
+{% set c = content %}
+{{ page_header(c.page.eyebrow, c.page.title, c.page.lead, chips=[
+  {'text': 'V1 → V4'}, {'text': 'V3 superseded', 'cls': 'red'}, {'text': 'V4 authoritative', 'cls': 'green'}]) }}
+
+<section class="section">
+  <div class="container container--narrow">
+    <ol class="timeline">
+      {% for v in c.versions %}
+      <li class="timeline__item timeline__item--{{ v.status }} reveal" id="{{ v.id|lower|replace('.', '_') }}">
+        <span class="timeline__marker">{{ v.id }}</span>
+        <article class="card timeline__card">
+          <span class="card__kicker">
+            {{ v.id }}
+            {% if v.status == 'current' %}<span class="chip chip--green"><span class="chip__dot"></span>Current · authoritative</span>
+            {% elif v.status == 'superseded' %}<span class="chip chip--red"><span class="chip__dot"></span>Superseded · not used as evidence</span>
+            {% else %}<span class="chip">Historical</span>{% endif %}
+          </span>
+          <h3>{{ v.title }}</h3>
+          <div class="timeline__facts">
+            <div class="timeline__fact"><b>Setup</b><span>{{ v.setup }}</span></div>
+            <div class="timeline__fact"><b>Result</b><span>{{ v.result }}</span></div>
+          </div>
+          {% if v.get('superseded_note') %}
+          {% call callout('superseded', 'Superseded') %}<p>{{ v.superseded_note }}</p>{% endcall %}
+          {% endif %}
+          <p class="timeline__lesson mb-0"><b>Lesson:</b> {{ v.lesson }}</p>
+        </article>
+      </li>
+      {% endfor %}
+    </ol>
+    <p class="muted" style="font-size:var(--fs-xs)">Historical numbers come from each version's own documentation and saved outputs (kept in the project archive). Earlier versions used different targets, units and features, so their metrics are not directly comparable with V4.</p>
+  </div>
+</section>
+
+<section class="section">
+  <div class="container">
+    {{ section_head('Themes', 'What changed along the way') }}
+    <div class="grid grid-4">
+      {% for t in c.themes %}{{ info_card(t.title, t.body, t.icon) }}{% endfor %}
+    </div>
+  </div>
+</section>
+{% endblock %}

@@ -1,0 +1,28 @@
+{
+  "pt": {
+    "path": "graphsage_mlp_final.pt",
+    "size_bytes": 1001924,
+    "status": "ok"
+  },
+  "torchscript": {
+    "path": "graphsage_mlp_final.ts",
+    "size_bytes": 27725790,
+    "max_abs_diff": 0.0,
+    "status": "ok",
+    "error": null
+  },
+  "onnx": {
+    "path": "graphsage_mlp_final.onnx",
+    "size_bytes": 292504673,
+    "max_abs_diff": 0.35848596692085266,
+    "status": "parity_warning",
+    "error": "ONNX opset17 index_add_ drops duplicate indices (max_abs_diff=0.3585); use TorchScript (graphsage_mlp_final.ts) for exact parity."
+  },
+  "tflite": {
+    "path": null,
+    "size_bytes": 0,
+    "max_abs_diff": null,
+    "status": "not_supported",
+    "error": "onnx2tf not installed (No module named 'onnx2tf'); TFLite conversion of scatter-based GNN skipped."
+  }
+}

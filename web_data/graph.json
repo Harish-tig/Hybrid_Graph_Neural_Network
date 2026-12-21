@@ -1,0 +1,48 @@
+{
+  "page": {
+    "eyebrow": "07 · Graph Representation",
+    "title": "From a table of regions to a graph of relationships",
+    "lead": "A spreadsheet treats every sub-district as an independent row. A graph keeps the same rows as nodes and adds what the table leaves out: which regions touch, which share a district or state, which look alike, and how each unit connects to its own past."
+  },
+  "concepts": [
+    {"icon": "target", "title": "Node = one unit in one year", "body": "Each sub-district or block in a given year is a node (21,696 unit-year nodes). The same block in 2021, 2022 and 2023 is three nodes, linked through time."},
+    {"icon": "layers", "title": "Node features = 647 indicators", "body": "Every node carries the same 647-dimensional feature vector the baselines use, so graph and non-graph models start from identical information."},
+    {"icon": "network", "title": "Edge = a typed relationship", "body": "Edges belong to one of eight relations and carry two numeric attributes (for example shared-border length and distance, or similarity and rank)."},
+    {"icon": "school", "title": "Hubs = administrative context", "body": "2,259 district hubs and 102 state hubs (per year) connect units to the administrative layers that govern them. Hubs are unlabelled."}
+  ],
+  "hierarchy": {
+    "title": "Administrative hierarchy and hubs",
+    "body": [
+      "Every unit links to its district hub; every district hub links to its state hub, in both directions. Two hops connect any two units of the same district; four connect units of the same state.",
+      "Hubs let information about a district or state as a whole reach each of its units without connecting every pair of units directly, which would create very dense cliques."
+    ]
+  },
+  "temporal": {
+    "title": "Time as a relation",
+    "body": "Instead of training a separate model per year, the three years form one graph. The temporal relation links each unit to itself in the previous and next year (28,572 directed edges), so a unit's history is available as context while each year's target is standardised separately."
+  },
+  "consumption": {
+    "title": "How a GNN consumes the graph",
+    "steps": [
+      {"title": "Project", "body": "Each node's 647 features are projected to a hidden vector (64 or 80 dimensions)."},
+      {"title": "Message", "body": "For each relation, every node receives messages from its neighbours, built from the neighbour's vector and the edge attributes."},
+      {"title": "Aggregate", "body": "Messages are combined — averaged (GraphSAGE) or weighted by learned attention (GATv2) — first within each relation, then across the eight relations."},
+      {"title": "Update", "body": "The aggregate is combined with the node's own vector, normalised and added back through a residual connection."},
+      {"title": "Repeat", "body": "Two layers give every node a two-hop view: its neighbours and its neighbours' neighbours, including hubs."},
+      {"title": "Fuse & predict", "body": "The graph representation is fused with a feature-only MLP branch and passed to the prediction heads."}
+    ],
+    "transductive": "Training is transductive: the whole graph is processed at once, but the loss uses only the training fold's eligible nodes. Held-out units' scores are never used; their features do take part in message passing, as they would when the model is applied to new data for the same regions."
+  },
+  "quality": {
+    "title": "Graph quality checks (V4 graph tests)",
+    "items": [
+      {"k": "Contiguity check", "v": "100% of a 2,000-edge sample of R1 edges connect touching polygons"},
+      {"k": "Distance ordering", "v": "R2 mean 24.5 km < R6 60.2 km < R5 126.0 km — spatial neighbours are genuinely closer than similarity neighbours"},
+      {"k": "Relation overlap", "v": "Maximum pairwise Jaccard between relations 0.433 (< 0.5)"},
+      {"k": "Cross-state reach", "v": "R4 edges span 33 states/UTs, all crossing a state line"},
+      {"k": "Similarity signal", "v": "R5 neighbours' mean cosine similarity 0.683 vs 0.003 for random pairs"},
+      {"k": "Connectivity", "v": "1 connected component, 0 isolated unit nodes, maximum unit degree 150"}
+    ]
+  },
+  "homophily_note": "Homophily values are descriptive diagnostics computed after construction. They were not used to build, tune, select or prune edges, and high homophily is not evidence of causal influence or of out-of-sample benefit."
+}

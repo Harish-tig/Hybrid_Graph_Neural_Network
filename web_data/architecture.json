@@ -1,0 +1,147 @@
+{
+  "page": {
+    "eyebrow": "08 · Proposed Architecture",
+    "title": "A hybrid of feature learning and graph learning",
+    "lead": "The proposed framework gives a model two complementary views of every region: what the region is, learned from its own indicators, and where it sits, learned by passing messages along its relationships. A fusion step lets the model decide how much to rely on each."
+  },
+  "general_vs_impl": "The diagram above is the general framework. GAT_MLP_Fusion and GraphSage_MLP are two concrete implementations that differ in how they aggregate neighbours, weight relations and fuse the branches — see the comparison table and the Model Details page.",
+  "stages": [
+    {
+      "title": "Input features",
+      "body": "647 target-free indicators per unit-year, imputed and scaled inside each training fold."
+    },
+    {
+      "title": "Feature branch",
+      "body": "An MLP learns non-linear combinations of the region's own indicators — the same kind of model as the MLP baseline, but smaller (two layers)."
+    },
+    {
+      "title": "Graph branch",
+      "body": "Features are projected to a hidden size; relational message-passing layers gather information from neighbours in each of the eight relations, using the edge attributes."
+    },
+    {
+      "title": "Neighbourhood aggregation",
+      "body": "Messages within a relation are averaged (GraphSAGE) or weighted by attention (GATv2). Relations are then combined by learned weights."
+    },
+    {
+      "title": "Fusion",
+      "body": "The graph and feature representations are combined — by a learned sigmoid gate or by concatenation and a shared layer."
+    },
+    {
+      "title": "Prediction heads",
+      "body": "A main head predicts the overall PGI z-score; an auxiliary head predicts the six category scores during training (loss weight 0.3)."
+    },
+    {
+      "title": "Uncertainty and review",
+      "body": "Predictions are back-transformed to the PGI scale with split-conformal 90% intervals, and ranked lists go to human review — never directly to decisions."
+    }
+  ],
+  "why_hybrid": [
+    {
+      "icon": "layers",
+      "title": "Own features stay central",
+      "body": "Most predictive signal is in a region's own indicators. A dedicated feature branch means the graph cannot drown it out."
+    },
+    {
+      "icon": "network",
+      "title": "Context is added, not assumed",
+      "body": "The graph branch contributes context from connected regions. If that context is uninformative, fusion lets the model down-weight it."
+    },
+    {
+      "icon": "scale",
+      "title": "A fair test of the graph",
+      "body": "Because the feature branch mirrors the MLP baseline, a gain over the MLP can be attributed to the relationships rather than to extra depth."
+    }
+  ],
+  "impl_table": {
+    "head": [
+      "",
+      "GAT_MLP_Fusion",
+      "GraphSage_MLP"
+    ],
+    "rows": [
+      [
+        "Neighbour aggregation",
+        "GATv2 attention per relation (4 heads × 16)",
+        "Mean of relation-specific messages"
+      ],
+      [
+        "Edge attributes",
+        "Added inside the attention score",
+        "Added to each message (factored linear)"
+      ],
+      [
+        "Relation weighting",
+        "Per-node attention β over relations",
+        "Global softmax over 8 learned logits"
+      ],
+      [
+        "Graph layers",
+        "2, residual",
+        "2, residual"
+      ],
+      [
+        "Feature branch",
+        "2-layer MLP",
+        "2-layer MLP"
+      ],
+      [
+        "Fusion",
+        "Sigmoid gate: g⊙h_graph + (1−g)⊙h_mlp",
+        "Concatenation → shared head (160→80)"
+      ],
+      [
+        "Hidden width",
+        "64",
+        "80"
+      ],
+      [
+        "Regularisation",
+        "Dropout 0.2, edge dropout 0.1",
+        "Dropout ≈ 0.15"
+      ],
+      [
+        "Parameters",
+        "114,633",
+        "243,783"
+      ],
+      [
+        "Train time per fold",
+        "≈ 320 s (recorded value, not re-measured)",
+        "≈ 158 s"
+      ]
+    ]
+  },
+  "protocol": {
+    "title": "Evaluation protocol",
+    "items": [
+      {
+        "k": "Cross-validation",
+        "v": "5-fold GroupKFold; a unit's three years and its district siblings always fall in the same fold, so no district is in both train and test."
+      },
+      {
+        "k": "Ensembling",
+        "v": "5 seeds per fold for the neural models; predictions averaged."
+      },
+      {
+        "k": "Confidence intervals",
+        "v": "1,000 district-level bootstrap resamples (districts, not units, are resampled because units in a district are correlated)."
+      },
+      {
+        "k": "Model comparisons",
+        "v": "Paired bootstrap of RMSE and Spearman differences on the same resamples; significant only if the 95% CI excludes zero."
+      },
+      {
+        "k": "Graph ablation",
+        "v": "GAT_MLP_Fusion retrained with relations added cumulatively, plus a random graph with the same degree sequence (5 folds × 2 seeds)."
+      },
+      {
+        "k": "Fairness",
+        "v": "Error and selection-rate audit across 59 groups (states, schedule status, SC/ST/OBC tertiles, school mix, night lights, border, link level, satellite)."
+      },
+      {
+        "k": "Verification",
+        "v": "15 automated gates (G1–G15), including recomputing metrics from saved predictions and checking that claims are backed by confidence intervals — all 15 pass."
+      }
+    ]
+  }
+}

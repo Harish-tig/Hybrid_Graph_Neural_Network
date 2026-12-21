@@ -1,0 +1,19 @@
+{
+  "model": "GraphSage_MLP",
+  "splits_sha256": "2f8e8f860833459075090caaa17a4128f46557a558b1cf208843101e85eed969",
+  "best_params": {
+    "hidden_dim": 80,
+    "dropout": 0.1534781363739623,
+    "lr": 0.002711165737686761,
+    "weight_decay": 0.00046621928009246433
+  },
+  "param_count": 243783,
+  "median_best_epoch": 47,
+  "conformal_coverage": 0.8870919615682998,
+  "mean_train_time_per_fold_sec": 157.86110486139893,
+  "mean_inference_time_sec": 0.4662279175198637,
+  "reload_max_abs_diff": 0.0,
+  "weights_differ_from_init": true,
+  "final_insample_rmse": 0.31801435351371765,
+  "fresh_init_rmse": 1.00912606716156
+}

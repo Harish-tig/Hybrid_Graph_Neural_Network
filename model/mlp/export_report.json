@@ -1,0 +1,20 @@
+{
+  "pt": {
+    "path": "mlp_final.pt",
+    "size_bytes": 809806,
+    "status": "ok"
+  },
+  "onnx": {
+    "path": "mlp_final.onnx",
+    "size_bytes": 802109,
+    "max_abs_diff": 4.76837158203125e-07,
+    "status": "ok"
+  },
+  "tflite": {
+    "path": "mlp_final.tflite",
+    "size_bytes": 809104,
+    "max_abs_diff": 3.5762786865234375e-07,
+    "status": "ok",
+    "error": null
+  }
+}

@@ -1,0 +1,62 @@
+{
+  "G1": {
+    "status": "PASS",
+    "evidence": "dataset_exists=True, abs_path_hits=[], monkey_patches=[]"
+  },
+  "G2": {
+    "status": "PASS",
+    "evidence": "eligible=16757, broadcast=4939, unit_nodes=21696, total_nodes=24057"
+  },
+  "G3": {
+    "status": "PASS",
+    "evidence": "slice_hits=[], excluded_cols_in_manifest=[]"
+  },
+  "G4": {
+    "status": "PASS",
+    "evidence": "groups=11, ib=True, sched=True, pesa=True, rep=True, vcf=True, sat_q=True"
+  },
+  "G5": {
+    "status": "PASS",
+    "evidence": "L<=3=98.58%, L<=2=70.27%, special_states_not_all_L4=True"
+  },
+  "G6": {
+    "status": "PASS",
+    "evidence": "all_tests=True, max_jacc=0.4331, r4_states=33"
+  },
+  "G7": {
+    "status": "PASS",
+    "evidence": "errors=[]"
+  },
+  "G8": {
+    "status": "PASS",
+    "evidence": "leakage=[], unique_split_hashes=1"
+  },
+  "G9": {
+    "status": "PASS",
+    "evidence": "rows=8, has_random_ctrl=True, distinct_rmse=8"
+  },
+  "G10": {
+    "status": "PASS",
+    "evidence": "errors=[]"
+  },
+  "G11": {
+    "status": "PASS",
+    "evidence": "errors=[]"
+  },
+  "G12": {
+    "status": "PASS",
+    "evidence": "errors=[]"
+  },
+  "G13": {
+    "status": "PASS",
+    "evidence": "missing=[]"
+  },
+  "G14": {
+    "status": "PASS",
+    "evidence": "short_or_missing=[]"
+  },
+  "G15": {
+    "status": "PASS",
+    "evidence": "OK"
+  }
+}

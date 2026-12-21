@@ -1,0 +1,119 @@
+{% extends "base.html" %}
+{% from "components/cards.html" import page_header, section_head, callout, model_figure, diagram with context %}
+{% from "components/charts.html" import chart %}
+{% block title %}Model Details{% endblock %}
+
+{% block content %}
+{% set c = content %}
+{{ page_header(c.page.eyebrow, c.page.title, c.page.lead, chips=[
+  {'text': '2 baselines · 2 hybrid GNNs'}, {'text': 'Identical inputs, folds and seeds'}]) }}
+
+<section class="section section--tight">
+  <div class="container">
+    <nav class="model-index" aria-label="Models on this page">
+      {% for key in model_keys %}{% set m = store.models[key] %}
+      <a class="card card--interactive" href="#{{ key }}">
+        <span class="card__kicker">{{ 'Hybrid GNN' if key in ('gat_mlp_fusion', 'graphsage_mlp') else 'Baseline' }}</span>
+        <strong>{{ m.name }}</strong>
+        <span class="muted num" style="display:block;font-size:var(--fs-xs)">{{ m.run_summary.param_count|thousands }} parameters</span>
+      </a>
+      {% endfor %}
+    </nav>
+  </div>
+</section>
+
+<section class="section section--tight">
+  <div class="container">
+    <div class="card card--flat reveal">
+      <span class="card__kicker">{{ c.shared.title }}</span>
+      <dl class="spec">
+        {% for it in c.shared['items'] %}<dt>{{ it.k }}</dt><dd>{{ it.v }}</dd>{% endfor %}
+      </dl>
+    </div>
+  </div>
+</section>
+
+{% for key in model_keys %}
+{% set m = store.models[key] %}{% set d = c.models[key] %}{% set ov = m.metrics.overall or {} %}
+{% set is_graph = key in ('gat_mlp_fusion', 'graphsage_mlp') %}
+<section class="section model-section" id="{{ key }}">
+  <div class="container">
+    <div class="model-section__head reveal">
+      <div>
+        <span class="eyebrow">{{ '%02d'|format(loop.index) }} · {{ 'Hybrid graph model' if is_graph else 'Baseline' }}</span>
+        <h2>{{ m.name }}</h2>
+      </div>
+      <div class="flex">
+        <span class="chip{% if is_graph %} chip--green{% endif %}"><span class="chip__dot"></span>{{ 'Features + graph' if is_graph else 'Features only' }}</span>
+        <span class="chip">{{ m.run_summary.param_count|thousands }} params</span>
+        <span class="chip">RMSE {{ ov.rmse_z|fmt(4) }}</span>
+      </div>
+    </div>
+
+    <div class="split split--top">
+      <div class="stack">
+        <p class="lead reveal">{{ d.what }}</p>
+        <p class="reveal">{{ d.how }}</p>
+        <div class="card card--flat reveal">
+          <span class="card__kicker">Layer by layer</span>
+          <ol class="layers mb-0">{% for l in d.layers %}<li>{{ l }}</li>{% endfor %}</ol>
+        </div>
+      </div>
+      <div class="stack">
+        {{ diagram('models/' ~ key ~ '.svg', m.name ~ ' architecture', m.name ~ ' architecture, simplified.', concept=True) }}
+        <div class="card card--flat reveal">
+          <dl class="spec">
+            <dt>Inputs</dt><dd>{{ d.inputs }}</dd>
+            <dt>Prediction</dt><dd>{{ d.prediction }}</dd>
+            <dt>Role</dt><dd>{{ d.role }}</dd>
+          </dl>
+        </div>
+      </div>
+    </div>
+
+    <div class="grid grid-2 mt-6">
+      <div class="card reveal">
+        <span class="card__kicker">Observed behaviour (V4)</span>
+        <p>{{ d.behaviour }}</p>
+        <div class="grid grid-3 mt-4 mini-stats">
+          <div><span class="field__label">R²</span><div class="num">{{ ov.r2_z|fmt(4) }}</div></div>
+          <div><span class="field__label">Spearman</span><div class="num">{{ ov.spearman_z|fmt(4) }}</div></div>
+          <div><span class="field__label">90% coverage</span><div class="num">{{ m.run_summary.conformal_coverage|fmt(3) }}</div></div>
+        </div>
+      </div>
+      {% call callout('caveat', 'Limitations') %}<p>{{ d.limitations }}</p>{% endcall %}
+    </div>
+
+    <div class="grid grid-2 mt-6">
+      {{ model_figure(key, 'feature_importance.png', m.name ~ ' feature-group importance',
+         'Feature-group importance for ' ~ m.name ~ ', as saved by V4. Importance describes what the model relies on, not causal effects.') }}
+      {% if is_graph and m.relation_weights %}
+      {% set ns = namespace(rows=[], table=[]) %}
+      {% for r in m.relation_weights %}
+        {% set ns.rows = ns.rows + [{'label': r.relation.split('_')[0] ~ ' · ' ~ r.label, 'value': r.weight}] %}
+        {% set ns.table = ns.table + [[r.relation.split('_')[0] ~ ' · ' ~ r.label, r.weight|fmt(4)]] %}
+      {% endfor %}
+      {{ chart('rw-' ~ key, 'hbar',
+          {'rows': ns.rows, 'digits': 4, 'min': 0, 'max': 0.15, 'axisDigits': 3},
+          'Learned relation weights for ' ~ m.name,
+          ns.table, ['Relation', 'Weight'],
+          'Learned relation weights. Uniform = 1/8 = 0.125: all values sit close to it, so no relation is singled out.',
+          'model/' ~ key ~ '/outputs/relation_weights.csv') }}
+      {% else %}
+      {{ model_figure(key, 'pred_vs_obs.png', m.name ~ ' predicted versus observed',
+         'Predicted versus observed z-scores (out-of-fold).',
+         'Vertical stripes in 2023 reflect units of the same district sharing one observed score.') }}
+      {% endif %}
+    </div>
+  </div>
+</section>
+{% endfor %}
+
+<section class="section">
+  <div class="container container--narrow">
+    {% call callout('info', c.relation_weights.title) %}
+      {% for p in c.relation_weights.body %}<p>{{ p }}</p>{% endfor %}
+    {% endcall %}
+  </div>
+</section>
+{% endblock %}

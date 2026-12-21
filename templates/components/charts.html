@@ -1,0 +1,27 @@
+{# Chart containers rendered client-side by static/js/charts.js from JSON config.
+   Every chart ships an accessible data table so the numbers are readable without JS. #}
+
+{% macro chart(id, kind, config, label, table_rows=None, table_head=None, caption=None, source=None) %}
+<figure class="card chart-card reveal">
+  <div class="chart" id="{{ id }}" data-chart="{{ kind }}" data-config='{{ config|tojson }}' role="img" aria-label="{{ label }}"></div>
+  {% if caption or source %}
+  <figcaption class="mt-4">
+    {% if caption %}<p class="mb-0" style="font-size:var(--fs-sm)">{{ caption }}</p>{% endif %}
+    {% if source %}<span class="figure__source">Source: {{ source }}</span>{% endif %}
+  </figcaption>
+  {% endif %}
+  {% if table_rows %}
+  <details class="mt-4">
+    <summary class="muted" style="cursor:pointer;font-size:var(--fs-xs)">View data table</summary>
+    <div class="table-wrap mt-4">
+      <table class="data-table">
+        <thead><tr>{% for h in table_head %}<th scope="col"{% if not loop.first %} class="n"{% endif %}>{{ h }}</th>{% endfor %}</tr></thead>
+        <tbody>
+          {% for r in table_rows %}<tr>{% for c in r %}{% if loop.first %}<th scope="row">{{ c }}</th>{% else %}<td class="n">{{ c }}</td>{% endif %}{% endfor %}</tr>{% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </details>
+  {% endif %}
+</figure>
+{% endmacro %}

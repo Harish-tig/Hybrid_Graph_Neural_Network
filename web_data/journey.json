@@ -1,0 +1,64 @@
+{
+  "page": {
+    "eyebrow": "06 · Research Journey",
+    "title": "Six iterations to a defensible result",
+    "lead": "The current study is the product of several earlier attempts. Each one exposed a weakness — in the data, the target, the graph or the evaluation — that shaped the next. The history is shown in full, including results that did not hold up."
+  },
+  "versions": [
+    {
+      "id": "V1",
+      "status": "historical",
+      "title": "First hybrid GNN on Census sub-districts",
+      "setup": "5,969 Census 2011 sub-districts linked by 17,407 contiguity edges; 3,314 labelled with the 2023 cat1 Outcome score; 18 features; 5-fold cross-validation by state.",
+      "result": "MAE: Ridge 10.19, MLP 11.00, Hybrid GAT 10.74, and a simple spatial-lag model 9.79. Pre-registered criteria C2–C4 failed; shuffling the graph did not significantly change results (p = 0.24); attention weights were almost entirely explained by node degree (ρ = −0.977).",
+      "lesson": "Sophisticated graph models must beat simple spatial baselines and shuffle controls. With 18 features, a single relation and one year, they did not."
+    },
+    {
+      "id": "V2",
+      "status": "historical",
+      "title": "Nested cross-validation and pre-registered criteria",
+      "setup": "Nested state-level CV (5 outer × 4 inner folds), GAT_MLP and GraphSAGE_MLP hybrids, five pre-registered success criteria (C1–C5).",
+      "result": "MAE: Ridge 10.24, MLP 10.19, GAT_MLP 11.23, GraphSAGE_MLP 10.36. C1–C4 failed; no paired confidence interval excluded zero (C5).",
+      "lesson": "Rigorous evaluation removed earlier optimism. The bottleneck was the representation of regions and relations, not the model."
+    },
+    {
+      "id": "V2.3",
+      "status": "historical",
+      "title": "Alternative graphs",
+      "setup": "Tested new graph definitions: socioeconomic kNN (42,215 edges, 34% cross-state, 5.6% overlap with contiguity), within-district (53,787 edges) and adjacent-district (60,713 edges) graphs.",
+      "result": "Linear models propagating over within-district and socioeconomic graphs improved MAE (e.g. −0.74 [−1.55, −0.003]), and shuffling removed the gain. Neural GNNs still did not beat linear propagation (C3/C4 failed). Recall of the lowest 300 rose from 0.27 to 0.45.",
+      "lesson": "Relationships beyond physical adjacency — shared administration and similarity — carry signal. This motivated the multi-relational graph."
+    },
+    {
+      "id": "V2.4",
+      "status": "historical",
+      "title": "Discovery: the target was a district value",
+      "setup": "Checked the 2023 cat1 target and found it constant within each district (to 1e-9). The analysis moved to district level (641 districts, 528 labelled).",
+      "result": "MAE: MLP 10.57 (R² 0.35), Ridge 11.30, GraphSAGE hybrid 11.48, Fusion 11.21. The confirmatory test (Fusion vs a neighbour-mean Ridge) failed: −0.37 [−1.22, +0.63], better in only 2 of 5 folds.",
+      "lesson": "Label granularity must be checked before modelling. A sub-district model trained on district-copied labels learns district averages. This led to V4's district-broadcast exclusion rule."
+    },
+    {
+      "id": "V3",
+      "status": "superseded",
+      "title": "Multi-relational graph — superseded",
+      "setup": "Introduced several relation types and hub nodes, with 68 features and cat1 Outcome as target.",
+      "result": "Reported that graph models 'substantially outperform' baselines, but without paired confidence intervals. Inspection of the saved outputs found inconsistencies: graph models looked better on z-scale RMSE (0.576 vs Ridge 0.813) yet worse on original-scale RMSE (16.25 vs 15.54); the ablation was non-monotone and lacked the random-graph control its documentation described; the MLP's ablation RMSE (0.900) did not match its table value (0.858); and its precision@K was 0.0 at every K.",
+      "lesson": "V3's conclusions are not used as evidence anywhere on this site. Its problems led directly to V4's verification gates, paired tests and random-graph control.",
+      "superseded_note": "Superseded by V4. Retained in the archive for transparency only."
+    },
+    {
+      "id": "V4",
+      "status": "current",
+      "title": "Current study — verified multi-relational hybrid GNN",
+      "setup": "Overall PGI score (within-year z) as target, three years, 647 features, district-broadcast rows excluded, 24,057-node graph with eight relations, four models with identical folds, seeds, bootstrap and audits.",
+      "result": "GraphSage_MLP RMSE 0.4461 and GAT_MLP_Fusion 0.4473 vs MLP 0.4535 and Ridge 0.4718. GraphSage's gain over MLP is significant but small; the two GNNs are tied; the random-graph control shows no gain. All 15 verification gates pass.",
+      "lesson": "A defensible, modest result: graph structure adds a small, real improvement on top of strong features. The remaining limits are mostly in the data."
+    }
+  ],
+  "themes": [
+    {"icon": "target", "title": "Check the target first", "body": "Twice the target turned out to be coarser than it looked. V4 detects and excludes district-copied rows automatically — and 2023 still shows partial repetition."},
+    {"icon": "network", "title": "Richer relations", "body": "From one contiguity graph to eight typed relations with hubs, time and edge attributes."},
+    {"icon": "shield", "title": "Stronger controls", "body": "Shuffle tests, pre-registration, paired bootstrap, random-graph controls and automated verification gates."},
+    {"icon": "book", "title": "Honest reporting", "body": "Failed criteria were kept, and V3 is marked superseded rather than quietly replaced."}
+  ]
+}

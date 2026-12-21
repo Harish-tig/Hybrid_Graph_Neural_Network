@@ -1,0 +1,21 @@
+{
+  "joblib": {
+    "path": "ridge_final.joblib",
+    "size_bytes": 3428,
+    "max_abs_diff": 0.0,
+    "status": "ok"
+  },
+  "onnx": {
+    "path": "ridge_final.onnx",
+    "size_bytes": 3491,
+    "max_abs_diff": 8.344650268554688e-07,
+    "status": "ok"
+  },
+  "tflite": {
+    "path": "ridge_final.tflite",
+    "size_bytes": 3684,
+    "max_abs_diff": 9.5367431640625e-07,
+    "status": "ok",
+    "error": null
+  }
+}

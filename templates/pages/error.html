@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block title %}{{ code }}{% endblock %}
+
+{% block content %}
+<section class="section">
+  <div class="container container--narrow center">
+    <span class="eyebrow">Error {{ code }}</span>
+    <h1>{{ message }}</h1>
+    <p class="lead" style="margin-inline:auto">Use the menu to find a page, or return to the introduction.</p>
+    <div class="flex mt-5" style="justify-content:center">
+      <a class="btn btn--primary" href="{{ url_for('intro') }}">Go to Introduction</a>
+      <a class="btn btn--ghost" href="{{ url_for('try_model') }}">Try Model</a>
+    </div>
+  </div>
+</section>
+{% endblock %}

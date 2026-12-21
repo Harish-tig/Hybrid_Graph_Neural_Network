@@ -1,0 +1,22 @@
+{# Persistent top navigation. Active state uses the current Flask endpoint. #}
+<header class="navbar" role="banner">
+  <div class="container navbar__inner">
+    <a class="brand" href="{{ url_for('intro') }}" aria-label="{{ labels.site.short_title }} — home">
+      <img class="brand__mark" src="{{ url_for('static', filename='images/branding/logo.svg') }}" alt="" width="34" height="34">
+      <span class="brand__text">
+        <span class="brand__name">{{ labels.site.short_title }}</span>
+        <span class="brand__sub">{{ labels.site.subtitle }}</span>
+      </span>
+    </a>
+    <nav class="navbar__links" aria-label="Primary">
+      {% for item in nav_primary %}
+        {% set active = current_endpoint == item.endpoint or current_endpoint in item.get('also', ()) %}
+        <a class="navlink{% if active %} is-active{% endif %}" href="{{ url_for(item.endpoint) }}"{% if active %} aria-current="page"{% endif %}>{{ item.label }}</a>
+      {% endfor %}
+      <button class="menu-btn" type="button" aria-expanded="false" aria-controls="site-drawer" data-menu-toggle>
+        <span class="menu-btn__icon" aria-hidden="true"><span></span><span></span><span></span></span>
+        <span class="menu-btn__text">Menu</span>
+      </button>
+    </nav>
+  </div>
+</header>

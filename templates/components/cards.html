@@ -1,0 +1,144 @@
+{# Reusable presentation macros: headers, cards, stats, callouts, figures, caveats. #}
+{% from "components/icons.html" import icon %}
+
+{% macro page_header(eyebrow, title, lead, art=None, art_label=None, chips=()) %}
+<section class="page-header">
+  {% if art %}<div class="page-header__art">{{ svg(art) }}</div>{% endif %}
+  <div class="container">
+    <div class="page-header__inner">
+      <span class="eyebrow">{{ eyebrow }}</span>
+      <h1>{{ title }}</h1>
+      <p class="lead">{{ lead }}</p>
+      {% if chips %}
+      <div class="page-header__meta">
+        {% for c in chips %}<span class="chip{% if c.get('cls') %} chip--{{ c.cls }}{% endif %}"><span class="chip__dot"></span>{{ c.text }}</span>{% endfor %}
+      </div>
+      {% endif %}
+    </div>
+  </div>
+</section>
+{% endmacro %}
+
+{% macro section_head(eyebrow, title, lead=None, id=None) %}
+<div class="section__head reveal"{% if id %} id="{{ id }}"{% endif %}>
+  <span class="eyebrow">{{ eyebrow }}</span>
+  <h2>{{ title }}</h2>
+  {% if lead %}<p class="lead">{{ lead }}</p>{% endif %}
+</div>
+{% endmacro %}
+
+{% macro stat(value, label, source=None, unit=None, accent=False) %}
+<div class="stat reveal{% if accent %} stat--green{% endif %}">
+  <span class="stat__value">{{ value }}{% if unit %}<small>{{ unit }}</small>{% endif %}</span>
+  <span class="stat__label">{{ label }}</span>
+  {% if source %}<span class="stat__source">{{ source }}</span>{% endif %}
+</div>
+{% endmacro %}
+
+{% macro info_card(title, body, icon_name=None, kicker=None, accent=False) %}
+<article class="card card--interactive reveal{% if accent %} card--accent{% endif %}">
+  {% if icon_name %}<div class="card__icon">{{ icon(icon_name) }}</div>{% endif %}
+  {% if kicker %}<span class="card__kicker">{{ kicker }}</span>{% endif %}
+  <h3>{{ title }}</h3>
+  <p>{{ body }}</p>
+</article>
+{% endmacro %}
+
+{% macro callout(kind='info', title=None, icon_name=None) %}
+{% set default_icon = {'info': 'info', 'caveat': 'warning', 'superseded': 'x'}[kind] %}
+<div class="callout callout--{{ kind }} reveal" {% if kind != 'info' %}role="note"{% endif %}>
+  <div class="callout__icon">{{ icon(icon_name or default_icon, 18) }}</div>
+  <div>
+    {% if title %}<h3>{{ title }}</h3>{% endif %}
+    {{ caller() }}
+  </div>
+</div>
+{% endmacro %}
+
+{% macro figure(src, alt, caption, source, note=None, tall=False, zoom=True) %}
+<figure class="figure reveal{% if zoom %} figure--zoomable{% endif %}">
+  <div class="figure__plate{% if tall %} figure__plate--tall{% endif %}"{% if zoom %} data-zoom{% endif %}>
+    <img src="{{ src }}" alt="{{ alt }}" loading="lazy" decoding="async"
+         onerror="this.closest('.figure').querySelector('.figure__plate').innerHTML='<div class=&quot;figure__missing&quot;>Figure unavailable</div>'">
+  </div>
+  <figcaption>
+    {{ caption }}
+    {% if note %}<span class="figure__note">{{ note }}</span>{% endif %}
+    <span class="figure__source">Source: {{ source }}</span>
+  </figcaption>
+</figure>
+{% endmacro %}
+
+{% macro data_figure(filename, alt, caption, note=None, tall=False) %}
+{{ figure(url_for('static', filename='images/data/' ~ filename), alt, caption,
+          'V4 · 00_graph_construction/results/' ~ filename, note, tall) }}
+{% endmacro %}
+
+{% macro model_figure(model, filename, alt, caption, note=None, tall=False) %}
+{% set url = figure_url(model, filename) %}
+{% if url %}
+{{ figure(url, alt, caption, 'V4 · model/' ~ model ~ '/charts/' ~ filename, note, tall) }}
+{% else %}
+<figure class="figure"><div class="figure__missing">Figure not available: model/{{ model }}/charts/{{ filename }}</div></figure>
+{% endif %}
+{% endmacro %}
+
+{% macro diagram(path, label, caption=None, concept=False) %}
+<figure class="figure reveal">
+  <div class="figure__plate figure__plate--svg">{{ svg(path, '', label) }}</div>
+  {% if caption %}<figcaption><span class="diagram-caption{% if concept %} diagram-caption--concept{% endif %}">{{ caption }}</span></figcaption>{% endif %}
+</figure>
+{% endmacro %}
+
+{# Research caveats shown on Comparison and Conclusion. Numbers come from V4-derived files. #}
+{% macro research_caveats(store, labels) %}
+{% set pr = store.comparison.priority %}
+{% set gs = pr.models.graphsage_mlp if pr and pr.models else None %}
+{% set gran = store.graph.summary.label_granularity_eligible['2023'] if store.graph.summary.label_granularity_eligible else None %}
+<div class="caveat-grid">
+  <article class="caveat-card reveal">
+    <span class="caveat-card__tag">Satellite coverage</span>
+    <h3>The priority list partly reflects data gaps</h3>
+    {% if gs %}
+    <div class="bigfig">{{ (gs.predicted_worst50_no_satellite_share * 100)|round|int }}%</div>
+    <p>of GraphSage_MLP's worst-50 2023 list has no satellite record, compared with
+       <strong>{{ (pr.observed_bottom50_no_satellite_share * 100)|round|int }}%</strong> of the observed bottom 50 and
+       <strong>{{ (pr.all_eligible_no_satellite_share * 100)|round|int }}%</strong> of all 2023 eligible units.
+       The model partly responds to missing data. The sub-district priority list is not validated.</p>
+    {% endif %}
+  </article>
+  <article class="caveat-card reveal">
+    <span class="caveat-card__tag">Priority overlap</span>
+    <h3>Predicted and observed lists differ</h3>
+    {% if gs %}
+    <div class="bigfig">{{ gs.overlap_with_observed_bottom50 }} <small class="muted">of 50</small></div>
+    <p>of GraphSage_MLP's worst-50 sub-districts are in the observed bottom 50 for 2023
+      (V4 Precision@50 = 0.30). The observed cut-off has {{ pr.observed_units_tied_at_cutoff }} units tied at the same score.</p>
+    {% endif %}
+  </article>
+  <article class="caveat-card reveal">
+    <span class="caveat-card__tag">Graph contribution</span>
+    <h3>Small, and not clearly significant for most comparisons</h3>
+    <p>GraphSage_MLP vs MLP is the only graph-vs-no-graph RMSE difference whose 95% CI excludes zero (−0.0074).
+       GAT_MLP_Fusion vs MLP and GAT vs GraphSAGE are not significant, and no Spearman difference between a graph model and MLP is significant.</p>
+  </article>
+  <article class="caveat-card reveal">
+    <span class="caveat-card__tag">2023 label granularity</span>
+    <h3>Many 2023 “sub-district” scores repeat within a district</h3>
+    {% if gran %}
+    <p><strong>{{ gran.rows_sharing_score_within_district|thousands }} of {{ gran.eligible_rows|thousands }}</strong> eligible 2023 units share their exact score with another unit in the same district
+      ({{ gran.distinct_district_score_values }} distinct district–score values across {{ gran.districts }} districts). 2023 sub-district comparisons are approximate.</p>
+    {% endif %}
+  </article>
+  <article class="caveat-card reveal">
+    <span class="caveat-card__tag">Pre-computed predictions</span>
+    <h3>The Try Model page shows saved outputs</h3>
+    <p>Results are out-of-fold predictions saved by the V4 experiments. No model is executed on this website.</p>
+  </article>
+  <article class="caveat-card reveal">
+    <span class="caveat-card__tag">Human validation</span>
+    <h3>Field verification before any action</h3>
+    <p>Rankings are a starting point for human review with local administrators and communities — never an automatic basis for funding, sanctions or labelling.</p>
+  </article>
+</div>
+{% endmacro %}

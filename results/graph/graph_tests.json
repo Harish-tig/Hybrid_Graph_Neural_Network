@@ -1,0 +1,60 @@
+{
+  "n_total_nodes": 24057,
+  "n_unit_nodes": 21696,
+  "n_dist_hubs": 2259,
+  "n_state_hubs": 102,
+  "n_total_edges": 832182,
+  "r1_contiguity_pass_rate": 1.0,
+  "r2_mean_km": 24.461845036848892,
+  "r5_mean_km": 125.9507176154975,
+  "r6_mean_km": 60.174579198396756,
+  "min_r2_distinct_locs": 4,
+  "max_pairwise_jaccard": 0.4331028317707987,
+  "r4_all_cross_state": true,
+  "r4_n_states": 33,
+  "max_unit_degree": 150,
+  "star_hub_ratios": {
+    "R5": 1.1823836359841369,
+    "R6": 1.0025415896487986,
+    "R7": 1.0137642130460802
+  },
+  "r5_mean_cosine": 0.6830387115478516,
+  "random_mean_cosine": 0.003168688388541341,
+  "n_connected_components": 1,
+  "n_isolated_unit_nodes": 0,
+  "relations": {
+    "R1_Contiguity": {
+      "n_edges": 214393,
+      "homophily_spearman": 0.9241607428115344
+    },
+    "R2_Spatial_kNN": {
+      "n_edges": 173568,
+      "homophily_spearman": 0.9208849035995522
+    },
+    "R3_Admin_Hierarchy": {
+      "n_edges": 47910,
+      "homophily_spearman": NaN
+    },
+    "R4_Cross_State": {
+      "n_edges": 30837,
+      "homophily_spearman": 0.2462967268532976
+    },
+    "R5_Infra_Sim": {
+      "n_edges": 143730,
+      "homophily_spearman": 0.8336870987866463
+    },
+    "R6_Terrain_Climate_Sim": {
+      "n_edges": 173120,
+      "homophily_spearman": 0.9170004574804238
+    },
+    "R7_Governance_Regime": {
+      "n_edges": 20052,
+      "homophily_spearman": 0.8554273745732383
+    },
+    "R8_Temporal": {
+      "n_edges": 28572,
+      "homophily_spearman": 0.8855827055538836
+    }
+  },
+  "all_tests_passed": true
+}
