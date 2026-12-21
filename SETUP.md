@@ -3,10 +3,19 @@
 Every command below was run on Linux with Python 3.12.3. On Windows, replace
 `source .venv/bin/activate` with `.venv\Scripts\activate`.
 
+## 0. Get the code
+
+```bash
+git clone https://github.com/Harish-tig/Hybrid_Graph_Neural_Network.git
+cd Hybrid_Graph_Neural_Network
+```
+
+`archive/` and the datasets are stored with Git LFS. The website does not need them, but
+step 3 does; to fetch them, install Git LFS and run `git lfs install && git lfs pull`.
+
 ## 1. Run the website
 
 ```bash
-cd Flask_GNN
 python3 -m venv .venv
 source .venv/bin/activate
 pip install -r requirements.txt
