@@ -5,13 +5,58 @@ Every command below was run on Linux with Python 3.12.3. On Windows, replace
 
 ## 0. Get the code
 
+### 0.1 Install the tools you need
+
+You need three programs. Open a terminal (on Windows: "Git Bash" or "Command Prompt")
+and type each check command. If it prints a version number, that program is already
+installed and you can skip it.
+
+| Program | Check command | How to install |
+|---|---|---|
+| Git | `git --version` | <https://git-scm.com/downloads> |
+| Git LFS | `git lfs version` | see below |
+| Python 3 | `python3 --version` (Windows: `python --version`) | <https://www.python.org/downloads/> |
+
+**Why Git LFS?** Some large files in this project (the `archive/` folder and the
+datasets) are stored with Git LFS ("Large File Storage"). Without it you would get small
+placeholder files instead of the real ones.
+
+Install Git LFS for your system:
+
+```bash
+# Ubuntu / Debian Linux
+sudo apt install git-lfs
+
+# macOS (with Homebrew, https://brew.sh)
+brew install git-lfs
+
+# Windows: Git LFS comes with "Git for Windows" — nothing extra to install.
+# If `git lfs version` still fails, download it from https://git-lfs.com
+```
+
+Then switch Git LFS on. You only need to do this **once per computer**:
+
+```bash
+git lfs install
+```
+
+### 0.2 Download (clone) the project
+
 ```bash
 git clone https://github.com/Harish-tig/Hybrid_Graph_Neural_Network.git
 cd Hybrid_Graph_Neural_Network
 ```
 
-`archive/` and the datasets are stored with Git LFS. The website does not need them, but
-step 3 does; to fetch them, install Git LFS and run `git lfs install && git lfs pull`.
+This creates a folder called `Hybrid_Graph_Neural_Network` and moves you into it. Run
+every later command from inside this folder.
+
+> **Cloned before installing Git LFS?** No need to start over. Install Git LFS as above,
+> then, inside the project folder, run:
+>
+> ```bash
+> git lfs install
+> git lfs pull
+> ```
 
 ## 1. Run the website
 
